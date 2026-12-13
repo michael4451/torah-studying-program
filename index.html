@@ -62,7 +62,7 @@
   .tab.active { background: var(--accent-strong); color: #fff; border-color: var(--accent); }
   #progress { font-size: 13px; color: var(--muted); margin-inline-start: auto; }
   #setSelect { max-width: 190px; }
-  #btnFontDown { font-size: 12px; } #btnFontUp { font-size: 16px; font-weight: 600; }
+  .fontDown { font-size: 12px; } .fontUp { font-size: 16px; font-weight: 600; }
   #btnSplitMode.on { background: var(--warn); color: #fff; border-color: var(--warn); }
   #btnCut { font-weight: 700; background: var(--ok); color: #fff; border-color: var(--ok); }
   #btnCut:disabled { background: var(--card); color: var(--muted); border-color: var(--line); }
@@ -200,11 +200,135 @@
   dialog table { border-collapse: collapse; width: 100%; font-size: 14px; }
   dialog td { padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   dialog td:first-child { white-space: nowrap; }
+
+  /* ============ the app's screens: home, text mapping, exam material, exam questions ============ */
+  .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  body[data-view="home"] #viewHome, body[data-view="map"] #viewMap,
+  body[data-view="topics"] #viewTopics, body[data-view="exams"] #viewExams { display: flex; }
+  body:not([data-view="map"]) #linkLine, body:not([data-view="map"]) #typeahead { display: none !important; }
+  .homeBtn { font-size: 17px; line-height: 1; }
+  .vbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .vbar h1 { font-size: 17px; margin: 0 4px; font-weight: 700; }
+  .vbar label { font-size: 13.5px; display: flex; align-items: center; gap: 4px; }
+  .vbar .sp { margin-inline-start: auto; }
+  a.btn { text-decoration: none; display: inline-block; }
+  .vscroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .vwrap { max-width: 1080px; margin: 0 auto; padding: 18px 20px 50vh; }
+  .note2 { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  /* home */
+  .home-wrap { max-width: 920px; margin: 0 auto; padding: 7vh 24px 40px; }
+  .home-wrap h1 { font-size: 28px; margin: 0 0 6px; }
+  .home-sub { color: var(--muted); margin: 0 0 28px; font-size: 15px; }
+  .home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .hcard { text-align: start; white-space: normal; display: flex; flex-direction: column; gap: 6px; padding: 20px; border-radius: 14px; font-size: 15px; line-height: 1.5; }
+  .hcard .ic { font-size: 30px; }
+  .hcard b { font-size: 19px; }
+  .hcard span:last-child { color: var(--muted); }
+  .home-foot { margin-top: 26px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  /* exam material by topic */
+  .track-note { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; line-height: 1.65; font-size: 15px; }
+  .topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(430px, 100%), 1fr)); gap: 14px; align-items: start; }
+  .topic { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; line-height: 1.6; }
+  .topic.dim { opacity: .45; }
+  .topic h2 { font-size: 18px; margin: 0; }
+  .topic .num { color: var(--muted); font-weight: 400; margin-inline-end: 4px; }
+  .topic .scope { color: var(--muted); font-size: 14px; }
+  .badges { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .badge { font-size: 12px; padding: 0 8px; border-radius: 999px; background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+  .badge.req { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
+  .trow { display: flex; gap: 8px; font-size: 14.5px; margin-top: 5px; }
+  .trow > .k { color: var(--muted); min-width: 4.6em; flex: none; }
+  .cm { display: inline-block; padding: 0 7px; border-radius: 5px; border: 1px solid var(--line); margin: 1px 0 1px 3px; font-size: 13.5px; }
+  .cm.inapp { border-color: var(--ok); color: var(--ok); }
+  .tprog { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .tprog .bar { flex: 1; height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
+  .tprog .bar i { display: block; height: 100%; background: var(--ok); }
+  .tbtns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  details.tsim > summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 8px; }
+  .sgrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .sgrid .gl { width: 100%; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .sch { min-width: 3.2em; padding: 4px 6px; font-size: 14px; text-align: center; }
+  .sch.done { background: var(--ok); color: #fff; border-color: var(--ok); }
+  /* exam questions */
+  #viewExams select { max-width: 210px; }
+  #exSearch { font: inherit; font-size: 14px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); width: 170px; }
+  .excount { color: var(--muted); font-size: 13px; }
+  details.exam { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; }
+  details.exam > summary { padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 16px; display: flex; gap: 10px; align-items: center; list-style: none; flex-wrap: wrap; }
+  details.exam > summary::-webkit-details-marker { display: none; }
+  details.exam > summary::before { content: "◂"; color: var(--muted); transition: transform .15s; }
+  details.exam[open] > summary::before { transform: rotate(-90deg); }
+  details.exam .meta { font-weight: 400; font-size: 13px; color: var(--muted); }
+  details.exam .src { margin-inline-start: auto; font-weight: 400; font-size: 13.5px; color: var(--accent); }
+  .exbody { padding: 0 16px 10px; }
+  .xpart { font-weight: 700; color: var(--accent); margin: 12px 0 0; font-size: 15px; }
+  .xintro { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .q { border-top: 1px solid var(--line); padding: 10px 0; font-family: var(--text-font); font-size: calc(17px * var(--textScale, 1)); line-height: 1.7; }
+  .xpart + .xintro + .q, .xpart + .q { border-top: 0; }
+  .q .qh { font-weight: 700; }
+  .q .qn { display: inline-block; min-width: 1.7em; color: var(--accent); font-weight: 700; }
+  .q p { margin: 3px 0; }
+  .q p .ql { color: var(--accent); font-weight: 700; margin-inline-end: 5px; }
+  .q.flash { animation: flash 2s; border-radius: 6px; }
+  @keyframes flash { 0%, 40% { background: var(--target-soft); } 100% { background: transparent; } }
+  mark { background: #ffe27a; color: inherit; border-radius: 2px; }
+  :root[data-theme="dark"] mark { background: #6b5a12; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) mark { background: #6b5a12; } }
+  #qDlg { width: min(760px, 94vw); }
+  #qDlg .q { border-top: 0; }
+  #qDlg .qsrc { color: var(--muted); font-size: 13.5px; }
+  .dlg-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px; }
 </style>
 </head>
 <body>
+<script>document.body.dataset.view = (() => { try { return JSON.parse(localStorage.getItem("tbweb:view")) || "home"; } catch { return "home"; } })();</script>
+<div id="viewHome" class="view"><div class="vscroll"><div class="home-wrap">
+  <h1>לימוד לבחינות הרבנות</h1>
+  <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · שיוך הטור והבית יוסף לשולחן ערוך</p>
+  <div class="home-cards">
+    <button class="hcard" data-go="topics"><span class="ic">📚</span><b>חומר הבחינות</b><span>לכל נושא: אילו סימנים צריך לדעת, ובאילו מפרשים</span></button>
+    <button class="hcard" data-go="exams"><span class="ic">📝</span><b>שאלות מבחינות</b><span id="homeExamsInfo">שאלות מבחינות הרבנות הקודמות, לפי נושא ומועד</span></button>
+    <button class="hcard" data-go="map"><span class="ic">🔗</span><b>שיוך טור ובית יוסף</b><span id="homeMapInfo">שיוך מקטעי הטור והבית יוסף לסעיפי השולחן ערוך</span></button>
+  </div>
+  <div class="home-foot"><button class="themeBtn" title="מצב תצוגה">◐</button><span class="note2">הכול עובד גם בלי אינטרנט. השיוכים נשמרים במכשיר – גיבוי בתפריט "☰ קבצים" שבמסך השיוך.</span></div>
+</div></div></div>
+
+<div id="viewTopics" class="view">
+  <div class="vbar">
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><h1>חומר הבחינות</h1>
+    <label>מסלול: <select id="trackSelect"></select></label>
+    <span class="sp"></span>
+    <a class="btn" id="lnkSyllabus" target="_blank" rel="noopener" title="מתכונת הבחינות והוראות המעבר (הרבנות הראשית, תשע&quot;ט)">📄 המסמך המקורי</a>
+  </div>
+  <div class="vscroll"><div class="vwrap">
+    <div id="trackNote" class="track-note"></div>
+    <div id="topicList" class="topics"></div>
+    <p class="note2" style="margin-top:18px">לפי "מתכונת בחינות והוראות מעבר" של הרבנות הראשית (י"ד סיון תשע"ט). <span class="cm inapp">ירוק</span> = מפרש שיש באפליקציה. לחיצה על סימן פותחת אותו במסך השיוך; סימן ירוק = כבר שויך.
+    לפי הוראות המעבר, מילה וגירות כבר אינה בין נושאי הבחינות לכשירות רבנית.</p>
+  </div></div>
+</div>
+
+<div id="viewExams" class="view">
+  <div class="vbar">
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><h1>שאלות מבחינות</h1>
+    <select id="exTopic" title="נושא"></select>
+    <select id="exSession" title="מועד"></select>
+    <input id="exSearch" type="search" placeholder="חיפוש בשאלות…" autocomplete="off">
+    <button id="btnRandom" title="שאלה אקראית מתוך השאלות שמוצגות">🎲 שאלה אקראית</button>
+    <span class="group" title="גודל הטקסט"><button class="fontDown" aria-label="הקטנת הטקסט">א−</button><button class="fontUp" aria-label="הגדלת הטקסט">א+</button></span>
+    <span class="sp excount" id="exCount"></span>
+  </div>
+  <div class="vscroll" id="exScroll"><div class="vwrap" id="exList"><div class="empty">טוען…</div></div></div>
+</div>
+<dialog id="qDlg">
+  <div id="qDlgBody"></div>
+  <div class="dlg-btns"><button id="btnRandomNext">🎲 עוד שאלה</button><button id="btnRandomShow">הצג בתוך הבחינה</button><form method="dialog"><button>סגור</button></form></div>
+</dialog>
+
+<div id="viewMap" class="view">
 <header>
   <div class="group">
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button>
     <select id="partSelect" title="חלק בשולחן ערוך"></select>
     <button id="btnPrevSet" title="הסימן הקודם">→</button>
     <select id="setSelect" title="סימן (✓ = יש בו שיוך)"></select>
@@ -230,9 +354,9 @@
     <button id="btnAcceptAll" title="משייך כל מקטע לא-משויך לחלק המוצע לו (ניתן לביטול)">קבל את כל ההצעות</button>
     <button id="btnMenu" title="גיבוי, טעינה מקובץ, ייצוא, שימוש בלי אינטרנט">☰ קבצים</button>
     <span class="group" title="גודל הטקסט (טור, בית יוסף ושולחן ערוך)">
-      <button id="btnFontDown" aria-label="הקטנת הטקסט">א−</button><button id="btnFontUp" aria-label="הגדלת הטקסט">א+</button>
+      <button id="btnFontDown" class="fontDown" aria-label="הקטנת הטקסט">א−</button><button id="btnFontUp" class="fontUp" aria-label="הגדלת הטקסט">א+</button>
     </span>
-    <button id="btnTheme" title="מצב תצוגה: לפי המכשיר / בהיר / כהה">◐</button>
+    <button id="btnTheme" class="themeBtn" title="מצב תצוגה: לפי המכשיר / בהיר / כהה">◐</button>
     <button id="btnHelp">? עזרה</button>
   </div>
   <span id="saveState"></span>
@@ -255,6 +379,7 @@
     <div id="saList"></div>
   </section>
 </main>
+</div>
 <svg id="linkLine" aria-hidden="true"><g id="llGrey"></g><path id="llPath"/><circle id="llA" r="6"/><circle id="llB" r="6"/></svg>
 <div id="status"></div>
 <div id="typeahead"></div>
@@ -670,7 +795,7 @@ function resetMapping() {
 
 /* ---- using the app with no internet: keep every data file on the device ---- */
 const DATA_CACHE = "tb-data";
-const allChunkUrls = () => Object.values(INDEX.parts).flatMap(p => Object.values(p.chunks)).map(f => "data/" + f);
+const allChunkUrls = () => [...Object.values(INDEX.parts).flatMap(p => Object.values(p.chunks)), ...(INDEX.exams ? [INDEX.exams] : [])].map(f => "data/" + f);
 let offlineBusy = false;
 async function cachedChunkCount() {
   if (!("caches" in window) || !INDEX) return null;
@@ -1233,6 +1358,7 @@ function taCommit() {
   selectSeifByNumber(n);
 }
 document.addEventListener("keydown", e => {
+  if (document.body.dataset.view !== "map") return;   // the keys below belong to the mapping screen
   const t = e.target;
   if (t.matches?.("input, select, textarea") && !(e.ctrlKey && /^Key[ZYS]$/.test(e.code))) return;
   if (document.querySelector("dialog[open]")) return;
@@ -1298,19 +1424,19 @@ function applyTextScale(v, announce) {
   textScale = Math.round(Math.min(2, Math.max(0.7, v)) * 10) / 10;
   document.documentElement.style.setProperty("--textScale", textScale);
   LS.set("textScale", textScale);
-  $("#btnFontDown").disabled = textScale <= 0.7; $("#btnFontUp").disabled = textScale >= 2;
+  for (const b of document.querySelectorAll(".fontDown")) b.disabled = textScale <= 0.7;
+  for (const b of document.querySelectorAll(".fontUp")) b.disabled = textScale >= 2;
   drawLink();
   if (announce) status("גודל הטקסט: " + Math.round(textScale * 100) + "%");
 }
 applyTextScale(textScale);
-$("#btnFontDown").onclick = e => { e.currentTarget.blur(); applyTextScale(textScale - 0.1, true); scrollSel(); };
-$("#btnFontUp").onclick = e => { e.currentTarget.blur(); applyTextScale(textScale + 0.1, true); scrollSel(); };
+for (const [cls, d] of [[".fontDown", -0.1], [".fontUp", 0.1]]) for (const b of document.querySelectorAll(cls))
+  b.onclick = e => { e.currentTarget.blur(); applyTextScale(textScale + d, true); if (document.body.dataset.view === "map") scrollSel(); };
 /* theme: "auto" (the device setting), "light" or "dark" */
 const THEMES = { auto: "◐ אוטומטי", light: "☀ בהיר", dark: "☾ כהה" };
 function applyTheme(t) {
   if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  $("#btnTheme").textContent = THEMES[t].split(" ")[0];
-  $("#btnTheme").title = "מצב תצוגה: " + THEMES[t].split(" ")[1] + " (לחיצה מחליפה)";
+  for (const b of document.querySelectorAll(".themeBtn")) { b.textContent = THEMES[t].split(" ")[0]; b.title = "מצב תצוגה: " + THEMES[t].split(" ")[1] + " (לחיצה מחליפה)"; }
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--panel").trim();
   document.querySelector('meta[name="theme-color"]').content = bg;
   drawLink();
@@ -1318,7 +1444,7 @@ function applyTheme(t) {
 let theme = LS.get("theme") || "auto";
 applyTheme(theme);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(theme));
-$("#btnTheme").onclick = e => {
+for (const b of document.querySelectorAll(".themeBtn")) b.onclick = e => {
   e.currentTarget.blur();
   theme = { auto: "light", light: "dark", dark: "auto" }[theme]; LS.set("theme", theme); applyTheme(theme);
   status("מצב תצוגה: " + THEMES[theme].split(" ")[1]);
@@ -1329,6 +1455,211 @@ $("#chkAssigned").onchange = e => { updateSA(); e.target.blur(); };
 window.addEventListener("pagehide", () => { flushSave(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
 window.addEventListener("beforeunload", e => { if (dirty) { flushSave(); e.preventDefault(); } });
+
+/* ============================== screens: home, exam material, exam questions ============================== */
+const SYLLABUS_URL = "https://www.gov.il/BlobFolder/generalpage/meida_rabanut/he/%D7%9E%D7%AA%D7%9B%D7%95%D7%A0%D7%AA%20%D7%91%D7%97%D7%99%D7%A0%D7%95%D7%AA%20%D7%95%D7%94%D7%95%D7%A8%D7%90%D7%95%D7%AA%20%D7%9E%D7%A2%D7%91%D7%A8%20.pdf";
+// the exam material by topic ("מתכונת בחינות והוראות מעבר", הרבנות הראשית, תשע"ט). items: [from, to, note]
+const COMM_IN_APP = new Set(["טור", "בית יוסף", "שולחן ערוך והגה", "מגן אברהם", "משנה ברורה"]);
+const C_OC = ["טור", "בית יוסף", "שולחן ערוך והגה", "משנה ברורה"];
+const C_YD = ["טור", "בית יוסף", "שולחן ערוך והגה", 'ש"ך', 'ט"ז', "פתחי תשובה"];
+const TOPICS = [
+  { id: "shabbat", name: "הלכות שבת", groups: [{ part: 1, items: [[242, 344]] }], comm: ["טור", "בית יוסף", "שולחן ערוך והגה", "מגן אברהם", "משנה ברורה"] },
+  { id: "issur", name: "הלכות איסור והיתר", scope: "הלכות מליחה, בשר בחלב ותערובות, כולל כללי ספק ספיקא", groups: [{ part: 2, items: [[69, 78], [87, 111]] }], comm: C_YD },
+  { id: "nida", name: "הלכות נידה", scope: "הלכות נידה וטבילה", groups: [{ part: 2, items: [[183, 200]] }], comm: C_YD },
+  { id: "avelut", name: "הלכות אבלות (שמחות)", scope: "הלכות קריעה, בית הקברות ואבלות", groups: [{ part: 2, items: [[340, 368], [375, 403]] }], comm: C_YD },
+  { id: "eruvin", name: "הלכות עירובין", scope: "הלכות רשויות, צורת הפתח, עירובי חצרות ותחומין", groups: [{ part: 1, items: [[345, 349], [358], [362], [366], [382], [408]] }], comm: C_OC },
+  { id: "chupa", name: "הלכות חופה וקידושין", scope: "הלכות סידור קידושין, כתיבת הכתובה ועדים", groups: [
+    { part: 3, items: [[26], [27], [29], [34], [42], [61, 66], [126, 126, "סעיפים א–ז"]], comm: ["טור", "בית יוסף", "שולחן ערוך והגה", "חלקת מחוקק", "בית שמואל", "פתחי תשובה"] },
+    { part: 4, items: [[33], [34], [42], [44], [49]], comm: ["טור", "בית יוסף", "שולחן ערוך והגה", 'סמ"ע', 'ש"ך', "פתחי תשובה"] }] },
+  { id: "mikvaot", name: "הלכות מקוואות", groups: [{ part: 2, items: [[201]] }], comm: C_YD },
+  { id: "aretz", name: "מצוות התלויות בארץ", scope: "הלכות ערלה, חלה ותרומות ומעשרות", groups: [{ part: 2, items: [[294], [322, 331]] }], comm: C_YD },
+  { id: "tefila", name: "הלכות תפילה וברכות", groups: [{ part: 1, label: "תפילה", items: [[89, 133]] }, { part: 1, label: "בית הכנסת", items: [[150, 154]] }, { part: 1, label: "ברכות", items: [[202, 231]] }], comm: C_OC },
+  { id: "pesach", name: 'הלכות פסח, יו"ט וחול המועד', groups: [{ part: 1, items: [[429, 548]] }], comm: C_OC },
+  { id: "chagim", name: "הלכות חגים", scope: "הלכות ראש השנה, יום כיפור, סוכה ולולב, חנוכה ופורים", groups: [{ part: 1, items: [[581, 697]] }], comm: C_OC },
+];
+const TOPIC = Object.fromEntries(TOPICS.map((t, i) => [t.id, Object.assign(t, { num: i + 1 })]));
+const T_MOSHAV = ["shabbat", "issur", "nida", "avelut", "eruvin", "chupa"], T_EZORI = [...T_MOSHAV, "mikvaot", "aretz", "tefila"];
+const TRACKS = {
+  all: { name: "כל הנושאים", note: "11 נושאי הבחינות. בחר מסלול כדי לראות אילו נושאים נדרשים בו." },
+  yy: { name: "יורה יורה / רב שכונה", short: "יורה יורה", req: ["shabbat", "issur", "nida"], elective: true,
+    note: "<b>6 בחינות:</b> 3 בחינות חובה – שבת, איסור והיתר ונידה – ועוד 3 בחינות לבחירה מכלל הנושאים." },
+  moshav: { name: "רב מושב", short: "מושב", req: T_MOSHAV, note: "<b>6 בחינות:</b> שבת, איסור והיתר, נידה, אבלות, עירובין, חופה וקידושין." },
+  ezori: { name: "רב אזורי", short: "אזורי", req: T_EZORI, note: "<b>9 בחינות:</b> נושאי רב מושב, ובנוסף מקוואות, מצוות התלויות בארץ, תפילה וברכות." },
+  ir: { name: "רב עיר", short: "עיר", req: [...T_EZORI, "pesach", "chagim"], note: "<b>11 בחינות:</b> נושאי רב אזורי, ובנוסף פסח יו\"ט וחוה\"מ וחגים – <b>ובחינה בעל פה</b> בפני ועדה על כל הנושאים." },
+};
+function topicSimanim(t) {   // [{part, n, key, note}] in syllabus order
+  const out = [];
+  for (const g of t.groups) for (const [a, b = a, note] of g.items) for (let n = a; n <= b; n++) out.push({ part: g.part, n, key: setKey(g.part, n), note, group: g });
+  return out;
+}
+const rangeText = ([a, b = a, note]) => (b !== a ? `${hebLabel(a)}–${hebLabel(b)}` : hebLabel(a)) + (note ? ` (${note})` : "");
+
+let view = null;
+function go(v, opts = {}) {
+  if (view === "map" && v !== "map") flushSave();
+  view = v; document.body.dataset.view = v; LS.set("view", v);
+  document.activeElement?.blur?.();
+  if (v === "home") renderHome();
+  else if (v === "topics") renderTopics();
+  else if (v === "exams") showExams(opts);
+  else if (v === "map") { if (opts.key && opts.key !== curKey) selectSet(opts.key); requestAnimationFrame(drawLink); }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
+
+function renderHome() {
+  if (curKey && sets[curKey]) $("#homeMapInfo").textContent = `ממשיך מ${sets[curKey].label} · ${savedKeys.size} סימנים שויכו`;
+  loadExams().then(ex => {
+    const ses = [...new Set(ex.map(e => e.s))];
+    $("#homeExamsInfo").textContent = `${ex.reduce((a, e) => a + e.nq, 0).toLocaleString("he-IL")} שאלות מ-${ses.length} מועדים (${ses[0]} – ${ses[ses.length - 1]}), לפי נושא ומועד`;
+  }).catch(() => {});
+}
+
+/* ---- exam material by topic ---- */
+$("#lnkSyllabus").href = SYLLABUS_URL;
+$("#trackSelect").innerHTML = Object.entries(TRACKS).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join("");
+$("#trackSelect").onchange = e => { e.target.blur(); LS.set("track", e.target.value); renderTopics(); };
+function renderTopics() {
+  const tk = TRACKS[LS.get("track")] ? LS.get("track") : "all", tr = TRACKS[tk];
+  $("#trackSelect").value = tk; $("#trackNote").innerHTML = tr.note;
+  const exCount = {}; if (EXAMS) for (const e of EXAMS) exCount[e.t] = (exCount[e.t] || 0) + 1;
+  else loadExams().then(() => { if (view === "topics") renderTopics(); }).catch(() => {});
+  const open = new Set([...document.querySelectorAll("#topicList details.tsim[open]")].map(d => d.dataset.t));
+  $("#topicList").innerHTML = TOPICS.map(t => {
+    const sims = topicSimanim(t), done = sims.filter(x => savedKeys.has(x.key)).length;
+    const badges = [];
+    if (TRACKS.yy.req.includes(t.id)) badges.push(`<span class="badge req">חובה ליורה יורה</span>`);
+    for (const k of ["moshav", "ezori", "ir"]) if (TRACKS[k].req.includes(t.id)) badges.push(`<span class="badge${k === tk ? " req" : ""}">רב ${TRACKS[k].short}</span>`);
+    const inTrack = tk === "all" || tr.elective || tr.req.includes(t.id);
+    const comm = list => list.map(c => `<span class="cm${COMM_IN_APP.has(c) ? " inapp" : ""}">${esc(c)}</span>`).join("");
+    const partName = p => INDEX?.parts[p]?.name || "";
+    const rows = t.groups.map(g => `<div class="trow"><span class="k">${esc(g.label || partName(g.part))}</span><span>${g.label ? esc(partName(g.part)) + " " : ""}סימנים ${g.items.map(rangeText).join(", ")}</span></div>`
+      + (g.comm ? `<div class="trow"><span class="k">מפרשים</span><span>${comm(g.comm)}</span></div>` : "")).join("");
+    let grid = "", lastG = null;
+    for (const x of sims) {
+      if (x.group !== lastG && t.groups.length > 1) grid += `<div class="gl">${esc(x.group.label || partName(x.part))}</div>`;
+      lastG = x.group;
+      grid += `<button class="sch${savedKeys.has(x.key) ? " done" : ""}" data-key="${x.key}"${sets[x.key] ? "" : " disabled title=\"הטקסט של הסימן הזה חסר\""}>${hebLabel(x.n)}</button>`;
+    }
+    return `<div class="topic${inTrack ? "" : " dim"}">
+      <h2><span class="num">${t.num}.</span>${esc(t.name)}${tr.elective && !tr.req.includes(t.id) ? ` <span class="badge">לבחירה</span>` : ""}</h2>
+      ${t.scope ? `<div class="scope">${esc(t.scope)}</div>` : ""}
+      <div class="badges">${badges.join("")}</div>
+      ${rows}${t.comm ? `<div class="trow"><span class="k">מפרשים</span><span>${comm(t.comm)}</span></div>` : ""}
+      <div class="tprog"><span>שויכו ${done} מתוך ${sims.length} סימנים</span><span class="bar"><i style="width:${100 * done / sims.length}%"></i></span></div>
+      <details class="tsim" data-t="${t.id}"${open.has(t.id) ? " open" : ""}><summary>הסימנים (${sims.length}) – לחיצה פותחת בשיוך</summary><div class="sgrid">${grid}</div></details>
+      <div class="tbtns"><button data-exams="${t.id}">📝 שאלות מבחינות${exCount[t.id] ? ` (${exCount[t.id]} בחינות)` : ""}</button></div>
+    </div>`;
+  }).join("");
+}
+$("#topicList").addEventListener("click", e => {
+  const s = e.target.closest(".sch"); if (s && !s.disabled) return go("map", { key: s.dataset.key });
+  const x = e.target.closest("[data-exams]"); if (x) go("exams", { topic: x.dataset.exams, session: "", search: "" });
+});
+
+/* ---- questions of past exams ---- */
+let EXAMS = null, examsP = null;
+function loadExams() {
+  if (!examsP) examsP = (async () => {
+    if (!INDEX) throw new Error("no index");
+    if (!INDEX.exams) throw new Error("אין קובץ שאלות");
+    const ex = await fetchChunk("data/" + INDEX.exams);
+    ex.forEach((e, i) => { e.id = i; e.nq = e.parts.reduce((a, p) => a + p.qs.length, 0); });
+    return EXAMS = ex;
+  })().catch(e => { examsP = null; throw e; });
+  return examsP;
+}
+const exOrder = (a, b) => b.si - a.si || TOPIC[a.t].num - TOPIC[b.t].num;
+const qPlain = q => [q.ti, ...q.p.map(x => x.join(" "))].join(" ");
+function markWords(text, words) {
+  let h = esc(text);
+  for (const w of words) h = h.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), m => `<mark>${m}</mark>`);
+  return h;
+}
+function qHtml(e, pi, qi, words = []) {
+  const q = e.parts[pi].qs[qi], M = t => markWords(t, words);
+  const paras = q.p.map(x => x.length > 1 ? `<p><span class="ql">${esc(x[0])}.</span>${M(x[1])}</p>` : `<p>${M(x[0])}</p>`);
+  const head = `<span class="qn">${esc(q.n)}.</span>`;
+  if (q.ti) paras.unshift(`<div class="qh">${head}${M(q.ti)}</div>`);
+  else paras[0] = paras[0] ? paras[0].replace("<p>", "<p>" + head) : `<p>${head}</p>`;
+  return `<div class="q" id="q-${e.id}-${pi}-${qi}">${paras.join("")}</div>`;
+}
+function examBody(e, words, only) {
+  if (e.noText) return `<p class="note2">השאלון הזה סרוק כתמונה, ולכן אין ממנו טקסט כאן. אפשר לפתוח את המקור (PDF) – צריך אינטרנט.</p>`;
+  return e.parts.map((p, pi) => {
+    const qs = p.qs.map((q, qi) => (!only || only.has(pi + ":" + qi)) ? qHtml(e, pi, qi, words) : "").join("");
+    if (!qs) return "";
+    return (p.ti ? `<div class="xpart">${esc(p.ti)}</div>` : "") + (p.in.length && !only ? `<div class="xintro">${p.in.map(esc).join("<br>")}</div>` : "") + qs;
+  }).join("");
+}
+function examTitle(e) { return `${esc(TOPIC[e.t].name)} · ${esc(e.s)}`; }
+let exShown = [];   // [exam, pi, qi] of the questions on screen (for the random question)
+function filteredQuestions() {
+  const topic = $("#exTopic").value, ses = $("#exSession").value;
+  const words = $("#exSearch").value.trim().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const e of EXAMS) {
+    if ((topic && e.t !== topic) || (ses !== "" && e.si !== +ses)) continue;
+    e.parts.forEach((p, pi) => p.qs.forEach((q, qi) => { if (!words.length || words.every(w => qPlain(q).includes(w))) out.push([e, pi, qi]); }));
+    if (!words.length && e.noText) out.push([e, -1, -1]);
+  }
+  return { out, words, topic, ses };
+}
+function renderExams() {
+  const { out, words, topic, ses } = filteredQuestions();
+  LS.set("exTopic", topic); LS.set("exSession", ses);
+  exShown = out.filter(x => x[1] >= 0);
+  const byExam = new Map();
+  for (const [e, pi, qi] of out) { if (!byExam.has(e)) byExam.set(e, new Set()); if (pi >= 0) byExam.get(e).add(pi + ":" + qi); }
+  const exams = [...byExam.keys()].sort(exOrder);
+  const openAll = words.length || exams.length <= 3;
+  $("#exCount").textContent = `${exShown.length.toLocaleString("he-IL")} שאלות ב-${exams.length} בחינות`;
+  if (!exams.length) { $("#exList").innerHTML = `<div class="empty">${words.length ? "לא נמצאו שאלות עם המילים האלה" : "אין בחינות"}</div>`; return; }
+  $("#exList").innerHTML = (!topic && ses === "" && !words.length ? `<p class="note2">בחר נושא או מועד למעלה, או חפש מילה. לחיצה על בחינה פותחת אותה.</p>` : "")
+    + exams.map((e, i) => { const open = openAll || (i === 0 && (topic || ses !== "")); return `<details class="exam" data-id="${e.id}"${open ? " open" : ""}>
+      <summary>${examTitle(e)} <span class="meta">${words.length ? byExam.get(e).size + " מתוך " : ""}${e.nq} שאלות</span>
+      <a class="src" href="${esc(e.src)}" target="_blank" rel="noopener" title="השאלון המקורי באתר הרבנות (צריך אינטרנט)">📄 PDF</a></summary>
+      <div class="exbody">${open ? examBody(e, words, words.length ? byExam.get(e) : null) : ""}</div></details>`; }).join("");
+}
+$("#exList").addEventListener("toggle", e => {   // fill an exam's questions when it is opened
+  const d = e.target; if (!d.matches?.("details.exam") || !d.open) return;
+  const b = d.querySelector(".exbody"); if (!b.innerHTML) b.innerHTML = examBody(EXAMS[+d.dataset.id], [], null);
+}, true);
+async function showExams(opts = {}) {
+  try { await loadExams(); }
+  catch (e) { $("#exList").innerHTML = `<div class="empty">לא ניתן לטעון את השאלות${navigator.onLine ? "" : " – אין חיבור לאינטרנט, והשאלות עוד לא נשמרו במכשיר"}.</div>`; examsP = null; return; }
+  if (!$("#exTopic").options.length) {
+    const cnt = {}; for (const e of EXAMS) cnt[e.t] = (cnt[e.t] || 0) + 1;
+    $("#exTopic").innerHTML = `<option value="">כל הנושאים</option>` + TOPICS.map(t => `<option value="${t.id}">${esc(t.name)} (${cnt[t.id] || 0})</option>`).join("");
+    const ses = [...new Map(EXAMS.map(e => [e.si, e.s]))].sort((a, b) => b[0] - a[0]);
+    $("#exSession").innerHTML = `<option value="">כל המועדים</option>` + ses.map(([si, s]) => `<option value="${si}">${esc(s)}</option>`).join("");
+    $("#exTopic").value = LS.get("exTopic") ?? "shabbat"; $("#exSession").value = LS.get("exSession") ?? "";
+  }
+  if (opts.topic !== undefined) $("#exTopic").value = opts.topic;
+  if (opts.session !== undefined) $("#exSession").value = opts.session;
+  if (opts.search !== undefined) $("#exSearch").value = opts.search;
+  renderExams();
+  $("#exScroll").scrollTop = 0;
+}
+$("#exTopic").onchange = $("#exSession").onchange = e => { e.target.blur(); renderExams(); $("#exScroll").scrollTop = 0; };
+let searchTimer = null;
+$("#exSearch").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderExams, 300); };
+let randomQ = null;
+function showRandom() {
+  if (!exShown.length) return status("אין שאלות להגרלה");
+  randomQ = exShown[Math.floor(Math.random() * exShown.length)];
+  const [e, pi] = randomQ;
+  $("#qDlgBody").innerHTML = `<div class="qsrc">${examTitle(e)}${e.parts[pi].ti ? " · " + esc(e.parts[pi].ti) : ""}</div>` + qHtml(e, ...randomQ.slice(1)).replace(/ id="[^"]*"/, "");
+  if (!$("#qDlg").open) $("#qDlg").showModal();
+}
+$("#btnRandom").onclick = e => { e.currentTarget.blur(); showRandom(); };
+$("#btnRandomNext").onclick = showRandom;
+$("#btnRandomShow").onclick = () => {
+  const [e, pi, qi] = randomQ; $("#qDlg").close();
+  showExams({ topic: e.t, session: String(e.si), search: "" }).then(() => {
+    const el = document.getElementById(`q-${e.id}-${pi}-${qi}`); if (!el) return;
+    el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2100);
+  });
+};
 
 (async () => {
   renderTabs();
@@ -1346,12 +1677,14 @@ window.addEventListener("beforeunload", e => { if (dirty) { flushSave(); e.preve
   try { await loadIndex(); }
   catch (e) {
     $("#segList").innerHTML = `<div class="empty">לא ניתן לטעון את רשימת הטקסטים (${esc(e.message)}).<br>אם הקובץ נפתח ישירות מהמחשב – יש לפתוח אותו דרך האתר.</div>`;
-    return;
+    go("map"); return;
   }
   try { savedKeys = new Set(await mapKeys()); } catch (e) { console.error(e); }
   const last = LS.get("lastSet");
   const first = sets[last] ? last : sets["P-1_S-1"] ? "P-1_S-1" : Object.keys(sets)[0];
   await selectSet(first);
+  go(document.body.dataset.view || "home");
+  loadExams().catch(() => {});      // keeps the questions on the device for use with no internet
   pruneOldData().catch(() => {});
   updateMenu().catch(() => {});
 })();
