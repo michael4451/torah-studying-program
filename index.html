@@ -98,6 +98,8 @@
   /* grey lines: the other links of the selected segment / of the selected SA part */
   #llGrey path { stroke: var(--grey-line); stroke-width: 2; }
   #llGrey circle { fill: var(--grey-line); stroke-width: 1.5; }
+  #llGrey path.far { stroke-width: 1.5; }
+  #llGrey circle.far { stroke-width: 1; }
   #saPane { padding: 0 12px 40vh var(--sideGap); background: var(--pane2); }
   .pane-head {
     position: sticky; top: 0; z-index: 2; background: var(--pane2); padding: 8px 0; display: flex; gap: 10px; flex-wrap: wrap;
@@ -204,13 +206,34 @@
   /* ============ the app's screens: home, text mapping, exam material, exam questions ============ */
   .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
   body[data-view="home"] #viewHome, body[data-view="map"] #viewMap,
-  body[data-view="topics"] #viewTopics, body[data-view="exams"] #viewExams { display: flex; }
+  body[data-view="topics"] #viewTopics, body[data-view="exams"] #viewExams, body[data-view="study"] #viewStudy { display: flex; }
+  /* study by siman */
+  .st-nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--pane2); }
+  .st-nav button { min-width: 2.6em; padding: 3px 6px; font-size: 13.5px; }
+  .st-wrap { max-width: 980px; }
+  .st-note { background: var(--target-bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; line-height: 1.6; }
+  .st-seif { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; }
+  .st-h { font-weight: 700; font-size: 18px; color: var(--accent); margin-bottom: 4px; }
+  .st-piece + .st-piece { border-top: 1px dashed var(--line-strong); margin-top: 10px; padding-top: 8px; }
+  .st-pl { font-size: 12.5px; color: var(--muted); }
+  .st-sa { font-family: var(--text-font); font-size: calc(20px * var(--textScale, 1)); line-height: 1.75; white-space: pre-wrap; }
+  .st-blk { border-inline-start: 4px solid var(--line-strong); padding: 2px 12px 4px; margin: 10px 0 0; background: var(--soft3); border-radius: 0 6px 6px 0; }
+  .st-k { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .st-t { font-family: var(--text-font); font-size: calc(17px * var(--textScale, 1)); line-height: 1.7; white-space: pre-wrap; color: var(--ink2); }
+  .st-t + .st-t { margin-top: 6px; }
+  .st-also { font-family: var(--ui-font); font-size: 12px; color: var(--muted); }
+  .st-TR { border-color: hsl(210 45% 55%); } .st-BY { border-color: hsl(150 35% 45%); }
+  .st-MA { border-color: hsl(35 60% 55%); } .st-MB { border-color: hsl(280 30% 60%); }
+  .st-MA .st-t, .st-MB .st-t { font-size: calc(15.5px * var(--textScale, 1)); }
+  details.st-rest { margin-bottom: 12px; } details.st-rest summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  body.hide-TR .st-TR, body.hide-BY .st-BY, body.hide-MA .st-MA, body.hide-MB .st-MB { display: none; }
   body:not([data-view="map"]) #linkLine, body:not([data-view="map"]) #typeahead { display: none !important; }
   .homeBtn { font-size: 17px; line-height: 1; }
   .vbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
   .vbar h1 { font-size: 17px; margin: 0 4px; font-weight: 700; }
   .vbar label { font-size: 13.5px; display: flex; align-items: center; gap: 4px; }
   .vbar .sp { margin-inline-start: auto; }
+  .vbar .group { display: flex; gap: 6px; align-items: center; }
   a.btn { text-decoration: none; display: inline-block; }
   .vscroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .vwrap { max-width: 1080px; margin: 0 auto; padding: 18px 20px 50vh; }
@@ -219,7 +242,7 @@
   .home-wrap { max-width: 920px; margin: 0 auto; padding: 7vh 24px 40px; }
   .home-wrap h1 { font-size: 28px; margin: 0 0 6px; }
   .home-sub { color: var(--muted); margin: 0 0 28px; font-size: 15px; }
-  .home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
   .hcard { text-align: start; white-space: normal; display: flex; flex-direction: column; gap: 6px; padding: 20px; border-radius: 14px; font-size: 15px; line-height: 1.5; }
   .hcard .ic { font-size: 30px; }
   .hcard b { font-size: 19px; }
@@ -288,6 +311,7 @@
   <div class="home-cards">
     <button class="hcard" data-go="topics"><span class="ic">📚</span><b>חומר הבחינות</b><span>לכל נושא: אילו סימנים צריך לדעת, ובאילו מפרשים</span></button>
     <button class="hcard" data-go="exams"><span class="ic">📝</span><b>שאלות מבחינות</b><span id="homeExamsInfo">שאלות מבחינות הרבנות הקודמות, לפי נושא ומועד</span></button>
+    <button class="hcard" data-go="study"><span class="ic">📖</span><b>לימוד לפי סימן</b><span>שולחן ערוך סעיף אחר סעיף, ולכל סעיף הטור, הבית יוסף והמפרשים שלו – לפי השיוכים</span></button>
     <button class="hcard" data-go="map"><span class="ic">🔗</span><b>שיוך טור ובית יוסף</b><span id="homeMapInfo">שיוך מקטעי הטור והבית יוסף לסעיפי השולחן ערוך</span></button>
   </div>
   <div class="home-foot"><button class="themeBtn" title="מצב תצוגה">◐</button><span class="note2">הכול עובד גם בלי אינטרנט. השיוכים נשמרים במכשיר – גיבוי בתפריט "☰ קבצים" שבמסך השיוך.</span></div>
@@ -306,6 +330,18 @@
     <p class="note2" style="margin-top:18px">לפי "מתכונת בחינות והוראות מעבר" של הרבנות הראשית (י"ד סיון תשע"ט). <span class="cm inapp">ירוק</span> = מפרש שיש באפליקציה. לחיצה על סימן פותחת אותו במסך השיוך; סימן ירוק = כבר שויך.
     לפי הוראות המעבר, מילה וגירות כבר אינה בין נושאי הבחינות לכשירות רבנית.</p>
   </div></div>
+</div>
+
+<div id="viewStudy" class="view">
+  <div class="vbar">
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><h1>לימוד</h1>
+    <span class="group"><select id="stPart" title="חלק בשולחן ערוך"></select><button id="stPrev" title="הסימן הקודם">→</button><select id="stSet" title="סימן (✓ = יש בו שיוך)"></select><button id="stNext" title="הסימן הבא">←</button></span>
+    <span class="group" id="studyShow"><label><input type="checkbox" data-k="TR"> טור</label><label><input type="checkbox" data-k="BY"> בית יוסף</label><label><input type="checkbox" data-k="MA"> מ"א</label><label><input type="checkbox" data-k="MB"> מ"ב</label></span>
+    <span class="group" title="גודל הטקסט"><button class="fontDown" aria-label="הקטנת הטקסט">א−</button><button class="fontUp" aria-label="הגדלת הטקסט">א+</button></span>
+    <button id="stToMap" title="פתיחת הסימן במסך השיוך">🔗 לשיוך</button>
+  </div>
+  <div id="stNav" class="st-nav" title="מעבר לסעיף"></div>
+  <div class="vscroll" id="stScroll"><div class="vwrap st-wrap" id="stList"></div></div>
 </div>
 
 <div id="viewExams" class="view">
@@ -351,7 +387,6 @@
     <label title="אחרי שיוך עבור אוטומטית למקטע הבא"><input type="checkbox" id="chkAdvance"> התקדם אוטומטית</label>
   </div>
   <div class="group">
-    <button id="btnAcceptAll" title="משייך כל מקטע לא-משויך לחלק המוצע לו (ניתן לביטול)">קבל את כל ההצעות</button>
     <button id="btnMenu" title="גיבוי, טעינה מקובץ, ייצוא, שימוש בלי אינטרנט">☰ קבצים</button>
     <span class="group" title="גודל הטקסט (טור, בית יוסף ושולחן ערוך)">
       <button id="btnFontDown" class="fontDown" aria-label="הקטנת הטקסט">א−</button><button id="btnFontUp" class="fontUp" aria-label="הגדלת הטקסט">א+</button>
@@ -386,7 +421,7 @@
 
 <dialog id="helpDlg">
   <h2>איך עובדים</h2>
-  <p>בצד ימין – הטור / הבית יוסף, מחולק ל<b>מקטעים</b> (בהתחלה לפי הפסקאות). בצד שמאל – השולחן ערוך, מחולק לסעיפים (את טקסט השו"ע לא חותכים). כל סעיף יכול לקבל כמה מקטעים מהטור וכמה מהבית יוסף, והם מוצגים מתחתיו. "קבל את כל ההצעות" משייך בבת אחת לפי ההצעות האוטומטיות (ניתן לביטול).</p>
+  <p>בצד ימין – הטור / הבית יוסף, מחולק ל<b>מקטעים</b> (בהתחלה לפי הפסקאות). בצד שמאל – השולחן ערוך, מחולק לסעיפים (את טקסט השו"ע לא חותכים). כל סעיף יכול לקבל כמה מקטעים מהטור וכמה מהבית יוסף, והם מוצגים מתחתיו.</p>
   <h3>שיוך: בחירה משני הצדדים ואז כפתור</h3>
   <p>1. לחץ על מקטע בטור / בבית יוסף (צד ימין).<br>
   2. לחץ על חלק בשולחן ערוך (צד שמאל).<br>
@@ -1012,17 +1047,21 @@ function drawLinkNow() {
   };
   const curve = c => { const m = (c.x1 + c.x2) / 2; return `M${c.x1},${c.y1} C${m},${c.y1} ${m},${c.y2} ${c.x2},${c.y2}`; };
 
-  // grey: the other links of the selected segment, and the other segments linked to the selected part
-  const pairs = new Map();
+  // grey: every link on screen. Those of the selected segment / selected part are stronger.
   const g = segs[sel];
-  if (g) for (const id of g.targets) if (id !== target) pairs.set(sel + "|" + id, [sel, id]);
-  if (target) for (const s2 of segs) if (s2.i !== sel && s2.targets.includes(target)) pairs.set(s2.i + "|" + target, [s2.i, target]);
-  let html = "";
-  for (const [i, id] of pairs.values()) {
-    const c = ends(i, id); if (!c) continue;
-    const op = c.vis ? 0.85 : 0.35;
-    html += `<path d="${curve(c)}" style="opacity:${op}"/><circle cx="${c.x1}" cy="${c.y1}" r="4" style="opacity:${op}"/><circle cx="${c.x2}" cy="${c.y2}" r="4" style="opacity:${op}"/>`;
+  let html = "", near = "";
+  for (const s2 of segs) for (const id of s2.targets) {
+    if (s2.i === sel && id === target) continue;            // the main line, drawn below
+    const c = ends(s2.i, id); if (!c) continue;
+    const mine = s2.i === sel || (target && id === target);
+    const segVis = c.y1 > sTop + 4 && c.y1 < sp.bottom - 4, paVis = c.y2 > aTop + 4 && c.y2 < ap.bottom - 4;
+    if (!mine && !segVis && !paVis) continue;               // both ends scrolled away
+    const op = mine ? (c.vis ? 0.85 : 0.35) : (c.vis ? 0.4 : 0.16);
+    const cls = mine ? "" : " class=\"far\"";
+    const p = `<path${cls} d="${curve(c)}" style="opacity:${op}"/><circle${cls} cx="${c.x1}" cy="${c.y1}" r="${mine ? 4 : 3}" style="opacity:${op}"/><circle${cls} cx="${c.x2}" cy="${c.y2}" r="${mine ? 4 : 3}" style="opacity:${op}"/>`;
+    if (mine) near += p; else html += p;
   }
+  html += near;                                             // the selection's lines on top
   grey.innerHTML = html;
 
   // the main line between the two selections: green = linked, orange = not linked yet
@@ -1416,7 +1455,6 @@ $("#importFile").onchange = async e => { const f = [...e.target.files]; e.target
 $("#btnExport").onclick = exportAll;
 $("#btnReset").onclick = resetMapping;
 $("#btnOffline").onclick = downloadAllTexts;
-$("#btnAcceptAll").onclick = acceptAll;
 $("#btnHelp").onclick = () => $("#helpDlg").showModal();
 /* size of the TR/BY and SA texts: 70%–200% */
 let textScale = LS.get("textScale") || 1;
@@ -1502,6 +1540,7 @@ function go(v, opts = {}) {
   if (v === "home") renderHome();
   else if (v === "topics") renderTopics();
   else if (v === "exams") showExams(opts);
+  else if (v === "study") showStudy(opts);
   else if (v === "map") { if (opts.key && opts.key !== curKey) selectSet(opts.key); requestAnimationFrame(drawLink); }
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
@@ -1554,6 +1593,98 @@ function renderTopics() {
 $("#topicList").addEventListener("click", e => {
   const s = e.target.closest(".sch"); if (s && !s.disabled) return go("map", { key: s.dataset.key });
   const x = e.target.closest("[data-exams]"); if (x) go("exams", { topic: x.dataset.exams, session: "", search: "" });
+});
+
+/* ---- study by siman: each part of the SA with the TR / BY segments linked to it and the commentaries ---- */
+const STUDY_SHOW = Object.assign({ TR: true, BY: true, MA: true, MB: true }, LS.get("studyShow") || {});
+for (const c of document.querySelectorAll("#studyShow input")) {
+  c.checked = STUDY_SHOW[c.dataset.k];
+  c.onchange = () => { STUDY_SHOW[c.dataset.k] = c.checked; LS.set("studyShow", STUDY_SHOW); c.blur(); document.body.classList.toggle("hide-" + c.dataset.k, !c.checked); };
+  document.body.classList.toggle("hide-" + c.dataset.k, !c.checked);
+}
+let studyKey = null;
+function studyFill(part) {
+  $("#stPart").innerHTML = $("#partSelect").innerHTML; $("#stPart").value = part;
+  $("#stSet").innerHTML = Object.values(sets).filter(x => x.part === +part).sort((a, b) => a.n - b.n)
+    .map(x => `<option value="${x.key}">${esc(setOptionText(x))}</option>`).join("");
+}
+async function showStudy(opts = {}) {
+  const key = opts.key || studyKey || LS.get("studyKey") || curKey;
+  if (!sets[key]) return;
+  await studyOpen(key);
+}
+async function studyOpen(key) {
+  const st = sets[key]; if (!st) return;
+  studyFill(st.part); $("#stSet").value = key;
+  studyKey = key; LS.set("studyKey", key);
+  $("#stList").innerHTML = `<div class="empty">טוען…</div>`;
+  let texts, rec = null;
+  try { texts = await getTexts(key); }
+  catch { $("#stList").innerHTML = `<div class="empty">לא ניתן לטעון את ${esc(st.label)}${navigator.onLine ? "" : " – אין חיבור לאינטרנט, והסימן הזה עוד לא הורד למכשיר"}.</div>`; return; }
+  if (curKey === key && dirty) await flushSave();
+  try { rec = await mapGet(key); } catch (e) { console.error(e); }
+  if (studyKey !== key) return;
+  // the SA, divided into seifim, as in the mapping screen
+  const sa = parseBySeif(texts.SA);
+  const seifs = [{ n: 0, label: "כללי", text: "" }, ...sa.order];
+  const saH = hash([{ n: 0, text: "פתיחה / דברים כלליים שאינם שייכים לסעיף מסוים" }, ...sa.order].map(s => s.n + ":" + s.text).join("|"));
+  const saOk = rec?.sa?.hash === saH;
+  const pieces = new Map();   // seif n -> [{id, text, part, of}]
+  for (const s of seifs) pieces.set(s.n, [{ id: s.n + ".0", text: s.text, part: 1, of: 1 }]);
+  if (saOk) { const by = {}; for (const p of rec.sa.pieces) (by[p.n] ||= []).push({ id: p.id, text: p.text, part: p.part, of: p.of }); for (const n in by) if (pieces.has(+n)) pieces.set(+n, by[n]); }
+  // TR / BY segments by piece
+  const linked = {}, unlinked = { TR: [], BY: [] }, problems = [];
+  let anyLink = false;
+  for (const k of ["TR", "BY"]) {
+    if (texts[k] == null) continue;
+    const body = stripHeader(texts[k]), md = rec?.docs?.[k];
+    if (!md) continue;
+    if (md.hash !== hash(body)) { problems.push(DOC_NAMES[k]); continue; }
+    md.segments.forEach((g, i) => {
+      const t = g.targets || (g.seifim || []).map(x => ({ n: typeof x === "number" ? x : x.n }));
+      if (!t.length) { if (g.text.trim()) unlinked[k].push({ i, text: g.text }); return; }
+      const ids = [...new Set(t.map(x => saOk && x.id ? x.id : x.n + ".0"))];
+      for (const id of ids) { anyLink = true; ((linked[id] ||= {})[k] ||= []).push({ i, text: g.text, also: ids.filter(o => o !== id) }); }
+    });
+  }
+  const pieceLabel = id => { const n = +id.split(".")[0]; const arr = pieces.get(n) || []; const p = arr.find(x => x.id === id); return (n ? sa.map.get(n)?.label || n : "כללי") + (p && p.of > 1 ? "/" + p.part : ""); };
+  const blk = (k, name, items) => items?.length ? `<div class="st-blk st-${k}"><div class="st-k">${name}</div>${items.map(g =>
+    `<div class="st-t">${esc(g.text)}${g.also?.length ? ` <span class="st-also">(גם ב${g.also.map(pieceLabel).map(esc).join(", ")})</span>` : ""}</div>`).join("")}</div>` : "";
+  const MA = texts.MA != null ? parseBySeif(texts.MA).map : new Map(), MB = texts.MB != null ? parseBySeif(texts.MB).map : new Map();
+  const cblk = (k, name, m, n) => m.get(n)?.text ? `<div class="st-blk st-${k}"><div class="st-k">${name}</div><div class="st-t">${esc(m.get(n).text)}</div></div>` : "";
+  let html = "";
+  if (!rec || !anyLink) html += `<div class="st-note">לסימן הזה עוד אין שיוך, ולכן מוצג כאן השולחן ערוך עם המפרשים, והטור והבית יוסף בסוף. <button data-tomap="${key}">🔗 לשיוך הסימן</button></div>`;
+  if (problems.length) html += `<div class="st-note">הטקסט של ${problems.join(" ושל ")} השתנה מאז השיוך, ולכן הוא לא מוצג לפי סעיפים.</div>`;
+  const gen = linked["0.0"];
+  if (gen) html += `<div class="st-seif"><div class="st-h">פתיחה / כללי</div>${blk("TR", "טור", gen.TR)}${blk("BY", "בית יוסף", gen.BY)}</div>`;
+  for (const s of sa.order) {
+    const arr = pieces.get(s.n);
+    html += `<div class="st-seif" id="st-${s.n}"><div class="st-h">סעיף ${esc(s.label)}</div>` + arr.map(p => {
+      const l = linked[p.id] || {};
+      return `<div class="st-piece">${arr.length > 1 ? `<div class="st-pl">חלק ${p.part}</div>` : ""}<div class="st-sa">${esc(p.text)}</div>${blk("TR", "טור", l.TR)}${blk("BY", "בית יוסף", l.BY)}</div>`;
+    }).join("") + cblk("MA", "מגן אברהם", MA, s.n) + cblk("MB", "משנה ברורה", MB, s.n) + `</div>`;
+  }
+  // text not (yet) linked to any seif
+  for (const k of ["TR", "BY"]) {
+    if (texts[k] == null) continue;
+    const rest = anyLink && !problems.includes(DOC_NAMES[k]) ? unlinked[k] : [{ text: stripHeader(texts[k]) }];
+    if (rest.length) html += `<details class="st-rest st-blk st-${k}"><summary>${DOC_NAMES[k]}${anyLink && !problems.includes(DOC_NAMES[k]) ? ` – קטעים שלא שויכו (${rest.length})` : " – כל הטקסט"}</summary>${rest.map(g => `<div class="st-t">${esc(g.text)}</div>`).join("")}</details>`;
+  }
+  $("#stList").innerHTML = html;
+  $("#stNav").innerHTML = (gen ? `<button data-st="0">כללי</button>` : "") + sa.order.map(s => `<button data-st="${s.n}">${esc(s.label)}</button>`).join("");
+  $("#stScroll").scrollTop = 0;
+}
+$("#stPart").onchange = e => { e.target.blur(); const list = Object.values(sets).filter(x => x.part === +e.target.value).sort((a, b) => a.n - b.n); if (list.length) studyOpen(list[0].key); };
+$("#stSet").onchange = e => { e.target.blur(); studyOpen(e.target.value); };
+function studyStep(d) { const o = [...$("#stSet").options].map(o => o.value); const i = o.indexOf(studyKey); if (o[i + d]) studyOpen(o[i + d]); }
+$("#stPrev").onclick = () => studyStep(-1);
+$("#stNext").onclick = () => studyStep(1);
+$("#stToMap").onclick = () => go("map", { key: studyKey });
+$("#stList").addEventListener("click", e => { const b = e.target.closest("[data-tomap]"); if (b) go("map", { key: b.dataset.tomap }); });
+$("#stNav").addEventListener("click", e => {
+  const b = e.target.closest("[data-st]"); if (!b) return;
+  const el = b.dataset.st === "0" ? $("#stList .st-seif") : document.getElementById("st-" + b.dataset.st);
+  if (el) $("#stScroll").scrollTop += el.getBoundingClientRect().top - $("#stScroll").getBoundingClientRect().top - 6;
 });
 
 /* ---- questions of past exams ---- */
