@@ -332,6 +332,7 @@
   .q .qn { display: inline-block; min-width: 1.7em; color: var(--accent); font-weight: 700; }
   .q p { margin: 3px 0; }
   .q p .ql { color: var(--accent); font-weight: 700; margin-inline-end: 5px; }
+  .q p.sub { margin-inline-start: 1.7em; }   /* sub-questions (א, ב, ג) indented under their question */
   .q.flash { animation: flash 2s; border-radius: 6px; }
   @keyframes flash { 0%, 40% { background: var(--target-soft); } 100% { background: transparent; } }
   mark { background: #ffe27a; color: inherit; border-radius: 2px; }
@@ -1892,10 +1893,12 @@ function markWords(text, words) {
 }
 function qHtml(e, pi, qi, words = []) {
   const q = e.parts[pi].qs[qi], M = t => markWords(t, words);
-  const paras = q.p.map(x => x.length > 1 ? `<p><span class="ql">${esc(x[0])}.</span>${M(x[1])}</p>` : `<p>${M(x[0])}</p>`);
+  const paras = q.p.map(x => x.length > 1 ? `<p class="sub"><span class="ql">${esc(x[0])}.</span>${M(x[1])}</p>` : `<p>${M(x[0])}</p>`);
   const head = `<span class="qn">${esc(q.n)}.</span>`;
+  // the question number is on its own line when the question opens with its sub-question א (never "2. א." on one line)
   if (q.ti) paras.unshift(`<div class="qh">${head}${M(q.ti)}</div>`);
-  else paras[0] = paras[0] ? paras[0].replace("<p>", "<p>" + head) : `<p>${head}</p>`;
+  else if (!paras[0] || q.p[0].length > 1) paras.unshift(`<div class="qh">${head}</div>`);
+  else paras[0] = paras[0].replace("<p>", "<p>" + head);
   return `<div class="q" id="q-${e.id}-${pi}-${qi}">${paras.join("")}</div>`;
 }
 function examBody(e, words, only) {
