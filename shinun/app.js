@@ -760,6 +760,7 @@ function renderPractice() {
     <div class="seg" id="modeSeg">${tabs.map(([m, l]) => `<button data-mode="${m}" class="${P.mode === m ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="btn-row">
       ${corpus === 'sa' && sap() ? `<button class="btn small ghost" id="toStudy" title="הסימן הזה במסך הלימוד של SAP: הטור, הבית יוסף והמפרשים לכל סעיף">📖 טור, ב"י ומפרשים</button>` : ''}
+      ${P.mode === 'learn' ? `<button class="btn small ${S.settings.cover ? '' : 'ghost'} coverToggle" aria-pressed="${!!S.settings.cover}" title="מלבן כהה שמכסה את הטקסט – גוררים אותו עם האצבע">⬛ ${S.settings.cover ? 'הסר כיסוי' : 'כיסוי'}</button>` : ''}
       ${nav.prev ? `<a class="btn small ghost" href="${nav.prev}">→ הקודם</a>` : ''}
       ${nav.next ? `<a class="btn small ghost" href="${nav.next}">${nav.nextLabel} ←</a>` : ''}
     </div>
@@ -777,7 +778,7 @@ function renderPractice() {
       <button class="btn ghost small" id="nikBtn">${S.settings.nikud ? 'הסתר ניקוד' : 'הצג ניקוד'}</button>
       ${P.corpus === 'mishnah' ? `<button class="btn ghost small" id="rowsBtn" title="${P.src.rowsFrom === 'ws' ? 'חלוקה לשורות לפי &quot;משנה מנוקדת&quot; בוויקיטקסט' : 'חלוקה לשורות לפי סימני הפיסוק'}">${S.settings.rows ? '¶ טקסט רציף' : '☰ שורות'}</button>` : ''}
       <button class="btn ghost small" id="fsMinus">א-</button><button class="btn ghost small" id="fsPlus">א+</button>
-      <button class="btn small ${cov ? '' : 'ghost'}" id="coverBtn" aria-pressed="${cov}" title="מלבן כהה שמכסה את הטקסט – גוררים אותו עם האצבע">⬛ ${cov ? 'הסר כיסוי' : 'כיסוי'}</button>
+      <button class="btn small ${cov ? '' : 'ghost'} coverToggle" id="coverBtn" aria-pressed="${cov}" title="מלבן כהה שמכסה את הטקסט – גוררים אותו עם האצבע">⬛ ${cov ? 'הסר כיסוי' : 'כיסוי'}</button>
       <span style="flex:1"></span>
       <button class="btn gold" id="goWrite">✍️ עכשיו בעל פה</button>
     </div>
@@ -786,7 +787,7 @@ function renderPractice() {
     const rb = $('#rowsBtn'); if (rb) rb.onclick = () => { S.settings.rows = !S.settings.rows; save(); renderPractice(); };
     $('#fsMinus').onclick = () => { S.settings.fontSize = Math.max(16, fs - 2); save(); renderPractice(); };
     $('#fsPlus').onclick = () => { S.settings.fontSize = Math.min(44, fs + 2); save(); renderPractice(); };
-    $('#coverBtn').onclick = () => { S.settings.cover = !S.settings.cover; save(); renderPractice(); };
+    app().querySelectorAll('.coverToggle').forEach((b) => b.onclick = () => { S.settings.cover = !S.settings.cover; save(); renderPractice(); });
     setupCover();
     $('#goWrite').onclick = () => {
       if (!P.learnedXp) { P.learnedXp = true; addXp(2); }
