@@ -207,7 +207,38 @@
   .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
   body[data-view="home"] #viewHome, body[data-view="map"] #viewMap,
   body[data-view="topics"] #viewTopics, body[data-view="exams"] #viewExams, body[data-view="study"] #viewStudy,
-  body[data-view="shinun"] #viewShinun { display: flex; }
+  body[data-view="shinun"] #viewShinun, body[data-view="span"] #viewSpan { display: flex; }
+  /* how the exam material spans the Shulchan Aruch */
+  .sp-hero { display: flex; gap: 6px 18px; align-items: baseline; flex-wrap: wrap; margin: 4px 0 14px; }
+  .sp-hero b { font-size: 34px; line-height: 1; }
+  .sp-hero span { color: var(--muted); font-size: 15px; }
+  .sp-legend { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink2); margin-bottom: 14px; }
+  .sp-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; vertical-align: middle; margin-inline-end: 5px; }
+  .sp-req { background: var(--accent); } .sp-el { background: color-mix(in srgb, var(--accent) 42%, var(--card)); } .sp-out { background: var(--line-strong); }
+  .sp-whole { display: flex; gap: 8px; margin-bottom: 22px; }
+  .sp-wpart { min-width: 0; cursor: pointer; }
+  .sp-wpart .sp-wl { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+  .sp-wpart .sp-wl span { font-weight: 400; color: var(--muted); }
+  .sp-wpart .sp-lane { height: 34px; }
+  .sp-part { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 10px; margin-bottom: 16px; }
+  .sp-part h2 { font-size: 18px; margin: 0 0 8px; } .sp-part h2 span { font-weight: 400; font-size: 14px; color: var(--muted); }
+  .sp-row { display: grid; grid-template-columns: minmax(96px, 150px) 1fr; gap: 10px; align-items: center; min-height: 26px; }
+  .sp-row + .sp-row { border-top: 1px solid var(--soft); }
+  .sp-name { font-size: 13.5px; line-height: 1.25; padding: 3px 0; }
+  .sp-name small { color: var(--muted); }
+  .sp-row.total .sp-name { font-weight: 700; }
+  .sp-row.dim .sp-name { color: var(--muted); }
+  .sp-lane { position: relative; height: 20px; background: var(--soft); border-radius: 4px; cursor: pointer; touch-action: manipulation; }
+  .sp-seg { position: absolute; top: 3px; bottom: 3px; min-width: 3px; border-radius: 3px; pointer-events: none; }
+  .sp-row.total .sp-lane { height: 26px; }
+  .sp-seg.hit { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 1; }
+  .sp-cur { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); pointer-events: none; display: none; }
+  .sp-axis { position: relative; height: 18px; font-size: 11px; color: var(--muted); }
+  .sp-axis span { position: absolute; transform: translateX(50%); white-space: nowrap; }
+  .sp-axis span::before { content: ""; position: absolute; top: -3px; left: 50%; height: 3px; border-left: 1px solid var(--line-strong); }
+  #spanInfo { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--pane2); min-height: 44px; display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; font-size: 14.5px; }
+  #spanInfo .k { font-weight: 700; }
+  #spanInfo .note2 { margin: 0; }
   /* memorization ("שינון בעל פה"): its own page in a frame, filling the screen; it has its own ⌂ button */
   #viewShinun { padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); }
   #shinunFrame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--bg); }
@@ -319,6 +350,7 @@
   <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · לימוד ושיוך הטור והבית יוסף לשולחן ערוך · שינון בעל פה</p>
   <div class="home-cards">
     <button class="hcard" data-go="topics"><span class="ic">📚</span><b>חומר הבחינות</b><span>לכל נושא: אילו סימנים צריך לדעת, ובאילו מפרשים</span></button>
+    <button class="hcard" data-go="span"><span class="ic">🗺️</span><b>פריסת החומר בשולחן ערוך</b><span id="homeSpanInfo">איפה נמצא חומר הבחינות לאורך כל ארבעת חלקי השולחן ערוך – לפי מסלול</span></button>
     <button class="hcard" data-go="exams"><span class="ic">📝</span><b>שאלות מבחינות</b><span id="homeExamsInfo">שאלות מבחינות הרבנות הקודמות, לפי נושא ומועד</span></button>
     <button class="hcard" data-go="study"><span class="ic">📖</span><b>לימוד לפי סימן</b><span>שולחן ערוך סעיף אחר סעיף, ולכל סעיף הטור, הבית יוסף והמפרשים שלו – לפי השיוכים</span></button>
     <button class="hcard" data-go="map"><span class="ic">🔗</span><b>שיוך טור ובית יוסף</b><span id="homeMapInfo">שיוך מקטעי הטור והבית יוסף לסעיפי השולחן ערוך</span></button>
@@ -328,6 +360,23 @@
 </div></div></div>
 
 <div id="viewShinun" class="view"></div>
+
+<div id="viewSpan" class="view">
+  <div class="vbar">
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><h1>פריסת החומר בשולחן ערוך</h1>
+    <label>מסלול: <select id="spanTrack"></select></label>
+    <span class="sp"></span>
+    <button data-go="topics" title="רשימת הנושאים והסימנים">📚 חומר הבחינות</button>
+  </div>
+  <div id="spanInfo"><span class="note2">לחיצה (או ריחוף) על פס מראה איזה סימן זה ואיזה נושא.</span></div>
+  <div class="vscroll"><div class="vwrap">
+    <div id="spanHero" class="sp-hero"></div>
+    <div id="spanLegend" class="sp-legend"></div>
+    <div id="spanWhole" class="sp-whole"></div>
+    <div id="spanParts"></div>
+    <p class="note2">כל פס הוא חלק שלם של השולחן ערוך, מסימן א' (מימין) ועד הסימן האחרון (משמאל). שורה לכל נושא; "סך הכול" מאחדת את כל הנושאים. לפי "מתכונת בחינות והוראות מעבר" של הרבנות הראשית (תשע"ט).</p>
+  </div></div>
+</div>
 
 <div id="viewTopics" class="view">
   <div class="vbar">
@@ -1557,6 +1606,7 @@ function go(v, opts = {}) {
   else if (v === "study") showStudy(opts);
   else if (v === "map") { if (opts.key && opts.key !== curKey) selectSet(opts.key); requestAnimationFrame(drawLink); }
   else if (v === "shinun") showShinun();
+  else if (v === "span") renderSpan();
 }
 // the memorization app (web/shinun) is loaded on first use, then kept, so it stays where you left it
 function showShinun() {
@@ -1615,6 +1665,117 @@ function renderTopics() {
 $("#topicList").addEventListener("click", e => {
   const s = e.target.closest(".sch"); if (s && !s.disabled) return go("map", { key: s.dataset.key });
   const x = e.target.closest("[data-exams]"); if (x) go("exams", { topic: x.dataset.exams, session: "", search: "" });
+});
+
+/* ---- how the exam material spans the whole Shulchan Aruch ---- */
+const SA_SIZE = { 1: 697, 2: 403, 3: 178, 4: 427 };   // simanim in each part
+const SA_TOTAL = 1705;
+let spPinned = false;   // a tapped siman stays shown (with its buttons) until another tap; hovering shows the rest meanwhile
+const SP_STATE_NAME = { req: "נדרש", el: "לבחירה", out: "לא במסלול" };
+$("#spanTrack").innerHTML = Object.entries(TRACKS).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join("");
+$("#spanTrack").onchange = e => { e.target.blur(); LS.set("track", e.target.value); renderSpan(); };
+// the state of a topic in a track: required / elective / not in the track
+function spState(tk, t) {
+  const tr = TRACKS[tk];
+  if (tk === "all" || tr.req.includes(t.id)) return "req";
+  return tr.elective ? "el" : "out";
+}
+// [{part, a, b, note, t}] for every range of every topic
+function spRanges() {
+  const out = [];
+  for (const t of TOPICS) for (const g of t.groups) for (const [a, b = a, note] of g.items) out.push({ part: g.part, a, b, note, t });
+  return out;
+}
+const spPos = (part, a, b) => `right:${(a - 1) / SA_SIZE[part] * 100}%;width:${(b - a + 1) / SA_SIZE[part] * 100}%`;
+function spLane(part, ranges, tk, id) {
+  return `<div class="sp-lane" data-part="${part}" data-lane="${id}">${ranges.map(r =>
+    `<span class="sp-seg sp-${spState(tk, r.t)}" style="${spPos(part, r.a, r.b)}"></span>`).join("")}<span class="sp-cur"></span></div>`;
+}
+// the lane of all topics together: where topics share a siman, the strongest state wins
+function spUnion(part, ranges, tk) {
+  const best = new Map(), rank = { req: 3, el: 2, out: 1 };
+  for (const r of ranges) for (let n = r.a; n <= r.b; n++) { const st = spState(tk, r.t); if (!best.has(n) || rank[st] > rank[best.get(n)]) best.set(n, st); }
+  const segs = []; let cur = null;
+  for (let n = 1; n <= SA_SIZE[part]; n++) {
+    const st = best.get(n);
+    if (cur && st === cur.st && n === cur.b + 1) cur.b = n;
+    else { if (cur) segs.push(cur); cur = st ? { a: n, b: n, st } : null; }
+  }
+  if (cur) segs.push(cur);
+  return segs;
+}
+function spCount(ranges, tk, states) {
+  const seen = new Set();
+  for (const r of ranges) if (states.includes(spState(tk, r.t))) for (let n = r.a; n <= r.b; n++) seen.add(r.part + ":" + n);
+  return seen.size;
+}
+const spPct = (x, n) => (Math.round(1000 * x / n) / 10).toLocaleString("he-IL") + "%";
+function renderSpan() {
+  const tk = TRACKS[LS.get("track")] ? LS.get("track") : "all", tr = TRACKS[tk];
+  $("#spanTrack").value = tk;
+  const all = spRanges(), partName = p => INDEX?.parts[p]?.name || "";
+  const nReq = spCount(all, tk, ["req"]), nEl = spCount(all, tk, ["el"]), nAll = spCount(all, tk, ["req", "el", "out"]);
+  $("#spanHero").innerHTML = tk === "all"
+    ? `<b>${nAll.toLocaleString()}</b><span>סימנים בחומר הבחינות, מתוך ${SA_TOTAL.toLocaleString()} סימנים בשולחן ערוך (${spPct(nAll, SA_TOTAL)})</span>`
+    : `<b>${nReq.toLocaleString()}</b><span>סימני חובה ל${esc(tr.name)}, מתוך ${SA_TOTAL.toLocaleString()} סימנים בשולחן ערוך (${spPct(nReq, SA_TOTAL)})${tr.elective ? ` · ועוד ${nEl.toLocaleString()} סימנים בנושאים שאפשר לבחור מהם` : ` · כל חומר הבחינות: ${nAll.toLocaleString()} סימנים`}</span>`;
+  $("#spanLegend").innerHTML = [["req", tk === "all" ? "בחומר הבחינות" : "חובה במסלול"], tr.elective ? ["el", "נושא לבחירה"] : null,
+    tk !== "all" && !tr.elective ? ["out", "בחומר הבחינות, לא במסלול הזה"] : null, ["none", "לא בחומר הבחינות"]].filter(Boolean)
+    .map(([k, l]) => `<span><i class="${k === "none" ? "" : "sp-" + k}" style="${k === "none" ? "background:var(--soft);border:1px solid var(--line)" : ""}"></i>${l}</span>`).join("");
+  const parts = [1, 2, 3, 4];
+  $("#spanWhole").innerHTML = parts.map(p => {
+    const rs = all.filter(r => r.part === p), n = spCount(rs, tk, tk === "all" ? ["req", "el", "out"] : ["req"]);
+    return `<div class="sp-wpart" style="flex:${SA_SIZE[p]} 1 0" data-jump="${p}" title="${esc(partName(p))}"><div class="sp-wl">${esc(partName(p))} <span>${spPct(n, SA_SIZE[p])}</span></div>
+      <div class="sp-lane" data-part="${p}" data-lane="u">${spUnion(p, rs, tk).map(x => `<span class="sp-seg sp-${x.st}" style="${spPos(p, x.a, x.b)}"></span>`).join("")}<span class="sp-cur"></span></div></div>`;
+  }).join("");
+  $("#spanParts").innerHTML = parts.map(p => {
+    const rs = all.filter(r => r.part === p), N = SA_SIZE[p];
+    const n = spCount(rs, tk, tk === "all" ? ["req", "el", "out"] : ["req"]);
+    const step = N > 300 ? 50 : 25, ticks = [1]; for (let k = step; k < N - step * 0.6; k += step) ticks.push(k); ticks.push(N);
+    const axis = `<div class="sp-row"><span></span><div class="sp-axis">${ticks.map(k => `<span style="right:${(k - 0.5) / N * 100}%">${hebLabel(k)}</span>`).join("")}</div></div>`;
+    const topics = TOPICS.filter(t => rs.some(r => r.t === t));
+    const rows = topics.map(t => {
+      const tr2 = rs.filter(r => r.t === t), cnt = tr2.reduce((a, r) => a + r.b - r.a + 1, 0);
+      return `<div class="sp-row${spState(tk, t) === "out" ? " dim" : ""}"><div class="sp-name">${esc(t.name.replace(/^הלכות /, ""))} <small>${cnt}</small></div>${spLane(p, tr2, tk, t.id)}</div>`;
+    }).join("");
+    return `<div class="sp-part" id="spPart${p}"><h2>${esc(partName(p))} <span>· ${N} סימנים · ${tk === "all" ? "בחומר" : "חובה"}: ${n} (${spPct(n, N)})</span></h2>
+      <div class="sp-row total"><div class="sp-name">סך הכול</div><div class="sp-lane" data-part="${p}" data-lane="u">${spUnion(p, rs, tk).map(x => `<span class="sp-seg sp-${x.st}" style="${spPos(p, x.a, x.b)}"></span>`).join("")}<span class="sp-cur"></span></div></div>
+      ${rows}${axis}</div>`;
+  }).join("");
+  spPinned = false;
+  $("#spanInfo").innerHTML = `<span class="note2">לחיצה (או ריחוף) על פס מראה איזה סימן זה ואיזה נושא.</span>`;
+}
+// which siman is under the pointer, and which topic range (snapping to a range within 8px, so thin ones can be tapped)
+function spHit(lane, clientX) {
+  const rc = lane.getBoundingClientRect(), part = +lane.dataset.part, N = SA_SIZE[part];
+  let n = Math.min(N, Math.max(1, Math.floor((rc.right - clientX) / rc.width * N) + 1));
+  const tk = TRACKS[LS.get("track")] ? LS.get("track") : "all";
+  let rs = spRanges().filter(r => r.part === part && (lane.dataset.lane === "u" || r.t.id === lane.dataset.lane));
+  const pxPer = rc.width / N, dist = r => n < r.a ? (r.a - n) * pxPer : n > r.b ? (n - r.b) * pxPer : 0;
+  let best = null; for (const r of rs) if (dist(r) <= 8 && (!best || dist(r) < dist(best))) best = r;
+  if (best && (n < best.a || n > best.b)) n = n < best.a ? best.a : best.b;
+  const here = best ? rs.filter(r => n >= r.a && n <= r.b) : [];
+  return { part, n, here, tk, rc };
+}
+function spShow(lane, clientX, pin) {
+  const h = spHit(lane, clientX), key = setKey(h.part, h.n), partName = INDEX?.parts[h.part]?.name || "";
+  for (const c of document.querySelectorAll("#viewSpan .sp-cur")) c.style.display = "none";
+  const cur = lane.querySelector(".sp-cur"); cur.style.display = "block"; cur.style.right = `calc(${(h.n - 0.5) / SA_SIZE[h.part] * 100}% - 1px)`;
+  let html = `<span class="k">${esc(partName)} סימן ${hebLabel(h.n)}</span>`;
+  if (h.here.length) html += h.here.map(r => `<span>${esc(r.t.name)} · סימנים ${hebLabel(r.a)}${r.b !== r.a ? "–" + hebLabel(r.b) : ""}${r.note ? " (" + esc(r.note) + ")" : ""} · <b>${SP_STATE_NAME[spState(h.tk, r.t)]}</b></span>`).join(" ");
+  else html += `<span class="note2">לא בחומר הבחינות</span>`;
+  if (pin) spPinned = true;
+  if (sets[key]) html += `<span class="sp"></span><button data-sp-go="study" data-key="${key}">📖 לימוד</button><button data-sp-go="map" data-key="${key}">🔗 שיוך</button>`;
+  $("#spanInfo").innerHTML = html;
+}
+$("#viewSpan").addEventListener("click", e => {
+  const b = e.target.closest("[data-sp-go]"); if (b) return go(b.dataset.spGo, { key: b.dataset.key });
+  const lane = e.target.closest(".sp-lane");
+  if (lane && !lane.closest(".sp-whole")) return spShow(lane, e.clientX, true);
+  const w = e.target.closest("[data-jump]"); if (w) { spShow(w.querySelector(".sp-lane"), e.clientX, true); $("#spPart" + w.dataset.jump).scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
+$("#viewSpan").addEventListener("mousemove", e => {
+  if (!matchMedia("(hover: hover)").matches) return;
+  const lane = e.target.closest(".sp-lane"); if (lane && !spPinned) spShow(lane, e.clientX, false);
 });
 
 /* ---- study by siman: each part of the SA with the TR / BY segments linked to it and the commentaries ---- */
