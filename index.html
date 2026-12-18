@@ -239,6 +239,12 @@
   #spanInfo { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--pane2); min-height: 44px; display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; font-size: 14.5px; }
   #spanInfo .k { font-weight: 700; }
   #spanInfo .note2 { margin: 0; }
+  /* "show mappings": the simanim mapped on this device in green, the rest of the material faded */
+  #spanMapBtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+  #viewSpan.mapped .sp-seg:not(.sp-map) { opacity: .32; }
+  .sp-seg.sp-map { background: var(--ok); top: 1px; bottom: 1px; z-index: 1; }
+  .sp-legend i.sp-map { background: var(--ok); }
+  .sp-done { color: var(--ok); font-weight: 700; }
   /* memorization ("שינון בעל פה"): its own page in a frame, filling the screen; it has its own ⌂ button */
   #viewShinun { padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); }
   #shinunFrame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--bg); }
@@ -366,6 +372,7 @@
   <div class="vbar">
     <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><h1>פריסת החומר בשולחן ערוך</h1>
     <label>מסלול: <select id="spanTrack"></select></label>
+    <button id="spanMapBtn" aria-pressed="false" title="מסמן בירוק את הסימנים ששויכו במכשיר הזה">🔗 הצג שיוכים</button>
     <span class="sp"></span>
     <button data-go="topics" title="רשימת הנושאים והסימנים">📚 חומר הבחינות</button>
   </div>
@@ -1742,8 +1749,38 @@ function renderSpan() {
       <div class="sp-row total"><div class="sp-name">סך הכול</div><div class="sp-lane" data-part="${p}" data-lane="u">${spUnion(p, rs, tk).map(x => `<span class="sp-seg sp-${x.st}" style="${spPos(p, x.a, x.b)}"></span>`).join("")}<span class="sp-cur"></span></div></div>
       ${rows}${axis}</div>`;
   }).join("");
+  spOverlay(all, tk);
   spPinned = false;
   $("#spanInfo").innerHTML = `<span class="note2">לחיצה (או ריחוף) על פס מראה איזה סימן זה ואיזה נושא.</span>`;
+}
+// "show mappings": green marks on every lane for the simanim that have a mapping, and the counts
+$("#spanMapBtn").onclick = e => { e.currentTarget.blur(); LS.set("spanMapped", !LS.get("spanMapped")); renderSpan(); };
+function spRuns(nums) {   // sorted siman numbers -> [[a, b], ...] runs of consecutive ones
+  const out = []; for (const n of nums) { const l = out[out.length - 1]; if (l && n === l[1] + 1) l[1] = n; else out.push([n, n]); } return out;
+}
+function spOverlay(all, tk) {
+  const on = !!LS.get("spanMapped");
+  $("#spanMapBtn").setAttribute("aria-pressed", on); $("#viewSpan").classList.toggle("mapped", on);
+  if (!on) return;
+  const mapped = p => [...savedKeys].map(k => k.match(/^P-(\d+)_S-(\d+)$/)).filter(m => m && +m[1] === p).map(m => +m[2]).sort((a, b) => a - b);
+  const inMat = (r, n) => n >= r.a && n <= r.b;
+  for (const lane of document.querySelectorAll("#viewSpan .sp-lane")) {
+    const p = +lane.dataset.part, rs = lane.dataset.lane === "u" ? null : all.filter(r => r.part === p && r.t.id === lane.dataset.lane);
+    const nums = mapped(p).filter(n => !rs || rs.some(r => inMat(r, n)));
+    lane.insertAdjacentHTML("afterbegin", spRuns(nums).map(([a, b]) => `<span class="sp-seg sp-map" style="${spPos(p, a, b)}"></span>`).join(""));
+    const row = lane.closest(".sp-row"), small = row?.querySelector(".sp-name small");
+    if (small && rs) { const tot = rs.reduce((a, r) => a + r.b - r.a + 1, 0); small.innerHTML = `<span class="sp-done">${nums.length}</span>/${tot}`; }
+  }
+  const st = tk === "all" ? ["req", "el", "out"] : ["req"];
+  let matDone = 0, matAll = 0;
+  for (const p of [1, 2, 3, 4]) {
+    const rs = all.filter(r => r.part === p && st.includes(spState(tk, r.t)));
+    const mat = new Set(); for (const r of rs) for (let n = r.a; n <= r.b; n++) mat.add(n);
+    const done = mapped(p).filter(n => mat.has(n)).length; matDone += done; matAll += mat.size;
+    $("#spPart" + p + " h2 span").insertAdjacentHTML("beforeend", ` · <span class="sp-done">שויכו ${done}</span>`);
+  }
+  $("#spanHero").insertAdjacentHTML("beforeend", `<span>· <span class="sp-done">שויכו ${matDone} מתוך ${matAll} (${spPct(matDone, matAll || 1)})</span>${savedKeys.size > matDone ? ` · ועוד ${savedKeys.size - matDone === 1 ? "סימן אחד ששויך" : (savedKeys.size - matDone) + " סימנים ששויכו"} מחוץ ל${tk === "all" ? "חומר" : "מסלול"}` : ""}</span>`);
+  $("#spanLegend").insertAdjacentHTML("afterbegin", `<span><i class="sp-map"></i>שויך</span>`);
 }
 // which siman is under the pointer, and which topic range (snapping to a range within 8px, so thin ones can be tapped)
 function spHit(lane, clientX) {
@@ -1765,6 +1802,7 @@ function spShow(lane, clientX, pin) {
   if (h.here.length) html += h.here.map(r => `<span>${esc(r.t.name)} · סימנים ${hebLabel(r.a)}${r.b !== r.a ? "–" + hebLabel(r.b) : ""}${r.note ? " (" + esc(r.note) + ")" : ""} · <b>${SP_STATE_NAME[spState(h.tk, r.t)]}</b></span>`).join(" ");
   else html += `<span class="note2">לא בחומר הבחינות</span>`;
   if (pin) spPinned = true;
+  html += savedKeys.has(key) ? `<span class="sp-done">✓ שויך</span>` : `<span class="note2">לא שויך</span>`;
   if (sets[key]) html += `<span class="sp"></span><button data-sp-go="study" data-key="${key}">📖 לימוד</button><button data-sp-go="map" data-key="${key}">🔗 שיוך</button>`;
   $("#spanInfo").innerHTML = html;
 }
