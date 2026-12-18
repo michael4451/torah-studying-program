@@ -98,7 +98,7 @@ const DB = {
 /* ---------------- state ---------------- */
 const DEFAULT_STATE = () => ({
   v: 1, xp: 0, units: {}, streak: { count: 0, last: -1 }, daily: { day: -1, xp: 0 }, ach: {}, recent: [],
-  settings: { nikud: true, live: true, dailyGoal: 100, ignoreParens: true, ttsRate: 0.85, diff: 1, fontSize: 26, rows: true },
+  settings: { nikud: true, live: true, dailyGoal: 100, ignoreParens: true, ttsRate: 0.85, diff: 1, fontSize: 20, rows: true, cover: false, coverDir: 'down', fsV2: true },
 });
 let S = DEFAULT_STATE();
 let saveTimer = null;
@@ -112,6 +112,8 @@ async function loadState() {
     const d = DEFAULT_STATE();
     S = Object.assign(d, st);
     S.settings = Object.assign(d.settings, st.settings || {});
+    // the text used to start at 26px – too big on the iPad; move the old default down once
+    if (!S.settings.fsV2) { if (S.settings.fontSize >= 24) S.settings.fontSize = 20; S.settings.fsV2 = true; }
     for (const k of Object.keys(S.units)) if (/^gemara:\d+:\d+:[1-9]/.test(k)) delete S.units[k];
     S.recent = S.recent.map((k) => k.replace(/^(gemara:\d+:\d+):\d+$/, '$1:0')).filter((k, i, a) => a.indexOf(k) === i);
   }
@@ -768,12 +770,15 @@ function renderPractice() {
   app().querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { stopAudio(); P.mode = b.dataset.mode; renderPractice(); });
   const body = $('#pbody');
   if (P.mode === 'learn') {
-    body.innerHTML = `<div class="text-view" style="font-size:${fs}px">${displayText(src)}</div>
+    const cov = S.settings.cover;
+    body.innerHTML = `<div class="cover-wrap" id="coverWrap"><div class="text-view" style="font-size:${fs}px">${displayText(src)}</div>${cov ? `<div class="cover" id="cover"></div><div class="cover-grip" id="coverGrip" title="גרור למעלה ולמטה"><span></span></div>` : ''}</div>
     <div class="toolbar">
       ${'speechSynthesis' in window ? '<button class="btn" id="ttsBtn">🔊 השמע</button>' : ''}
       <button class="btn ghost small" id="nikBtn">${S.settings.nikud ? 'הסתר ניקוד' : 'הצג ניקוד'}</button>
       ${P.corpus === 'mishnah' ? `<button class="btn ghost small" id="rowsBtn" title="${P.src.rowsFrom === 'ws' ? 'חלוקה לשורות לפי &quot;משנה מנוקדת&quot; בוויקיטקסט' : 'חלוקה לשורות לפי סימני הפיסוק'}">${S.settings.rows ? '¶ טקסט רציף' : '☰ שורות'}</button>` : ''}
       <button class="btn ghost small" id="fsMinus">א-</button><button class="btn ghost small" id="fsPlus">א+</button>
+      <button class="btn small ${cov ? '' : 'ghost'}" id="coverBtn" aria-pressed="${cov}" title="מלבן כהה שמכסה את הטקסט – גוררים אותו עם האצבע">⬛ ${cov ? 'הסר כיסוי' : 'כיסוי'}</button>
+      ${cov ? `<button class="btn ghost small" id="coverDirBtn" title="מכסה: גרירה למטה מכסה עוד שורות · חושף: הכול מכוסה וגרירה למטה חושפת">${S.settings.coverDir === 'reveal' ? '↓ חושף' : '↓ מכסה'}</button>` : ''}
       <span style="flex:1"></span>
       <button class="btn gold" id="goWrite">✍️ עכשיו בעל פה</button>
     </div>
@@ -782,6 +787,9 @@ function renderPractice() {
     const rb = $('#rowsBtn'); if (rb) rb.onclick = () => { S.settings.rows = !S.settings.rows; save(); renderPractice(); };
     $('#fsMinus').onclick = () => { S.settings.fontSize = Math.max(16, fs - 2); save(); renderPractice(); };
     $('#fsPlus').onclick = () => { S.settings.fontSize = Math.min(44, fs + 2); save(); renderPractice(); };
+    $('#coverBtn').onclick = () => { S.settings.cover = !S.settings.cover; save(); renderPractice(); };
+    const cd = $('#coverDirBtn'); if (cd) cd.onclick = () => { S.settings.coverDir = S.settings.coverDir === 'reveal' ? 'down' : 'reveal'; save(); renderPractice(); };
+    setupCover();
     $('#goWrite').onclick = () => {
       if (!P.learnedXp) { P.learnedXp = true; addXp(2); }
       P.mode = 'write'; renderPractice();
@@ -792,6 +800,67 @@ function renderPractice() {
   } else {
     renderOral(body);
   }
+}
+
+/* ----- learn mode: the cover (a dark rectangle dragged with the finger) -----
+ * "down": covers from the top of the text to the finger – moving down covers more.
+ * "reveal": covers from the finger to the end – everything starts covered, moving down reveals. */
+function setupCover() {
+  const wrap = $('#coverWrap'), cv = $('#cover'), grip = $('#coverGrip');
+  if (!cv) return;
+  const reveal = S.settings.coverDir === 'reveal';
+  let y = 0;
+  const set = (v) => {
+    y = Math.max(0, Math.min(wrap.clientHeight, v));
+    if (reveal) { cv.style.top = y + 'px'; cv.style.height = (wrap.clientHeight - y) + 'px'; }
+    else { cv.style.top = '0'; cv.style.height = y + 'px'; }
+    grip.style.top = y + 'px';
+  };
+  set(0);
+  let drag = null;
+  const scroller = document.scrollingElement || document.documentElement;
+  const toY = (clientY) => clientY - wrap.getBoundingClientRect().top;
+  const tick = () => {
+    if (!drag) return;
+    // finger near the top/bottom of the screen: scroll so the cover can keep going
+    const edge = 70, H = window.innerHeight;
+    const dy = drag.cy > H - edge ? Math.ceil((drag.cy - (H - edge)) / 4) : drag.cy < edge ? -Math.ceil((edge - drag.cy) / 4) : 0;
+    if (dy) { scroller.scrollTop += dy; set(toY(drag.cy)); }
+    drag.raf = requestAnimationFrame(tick);
+  };
+  const down = (e) => {
+    e.preventDefault();
+    drag = { id: e.pointerId, cy: e.clientY };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    set(toY(e.clientY));
+    drag.raf = requestAnimationFrame(tick);
+  };
+  const move = (e) => { if (!drag || e.pointerId !== drag.id) return; drag.cy = e.clientY; set(toY(e.clientY)); };
+  // the edge settles between two lines, never through the middle of one
+  const gaps = () => {
+    const r = document.createRange(); r.selectNodeContents(wrap.querySelector('.text-view'));
+    const top = wrap.getBoundingClientRect().top, rows = [];
+    for (const q of r.getClientRects()) {
+      if (q.height < 4) continue;
+      const t = q.top - top, b = q.bottom - top, last = rows[rows.length - 1];
+      if (last && t < last.b - 2 && b > last.t + 2) { last.t = Math.min(last.t, t); last.b = Math.max(last.b, b); } else rows.push({ t, b });
+    }
+    rows.sort((a, b) => a.t - b.t);
+    const g = [0];
+    for (let i = 0; i < rows.length - 1; i++) g.push((rows[i].b + rows[i + 1].t) / 2);
+    g.push(wrap.clientHeight);
+    return g;
+  };
+  const snap = () => { const g = gaps(); set(g.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a), 0)); };
+  const up = () => { if (!drag) return; cancelAnimationFrame(drag.raf); drag = null; snap(); };
+  for (const el of [cv, grip]) {
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+  // a tap on the uncovered text moves the edge there (a swipe still scrolls the page)
+  wrap.querySelector('.text-view').addEventListener('click', (e) => { set(toY(e.clientY)); snap(); });
 }
 
 /* ----- write mode ----- */
