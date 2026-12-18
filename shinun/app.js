@@ -1159,6 +1159,7 @@ function route() {
 $('#backBtn').onclick = () => history.back();
 $('#sapHome').onclick = () => { stopAudio(); const p = sap(); if (p) p.go('home'); else location.href = '../'; };
 if (!sap()) $('#sapHome').title = 'SAP';
+$('#sapRefresh').onclick = () => { stopAudio(); const p = sap(); if (p && p.sapRefresh) p.sapRefresh(); else location.reload(); };
 window.addEventListener('hashchange', route);
 
 (async function init() {

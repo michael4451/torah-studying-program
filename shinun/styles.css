@@ -38,6 +38,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .top-stats .pill { background: var(--soft); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .icon-btn { background: var(--card); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 17px; line-height: 1; padding: 6px 10px; }
 .icon-btn.hidden { display: none; }
+.icon-btn.busy { animation: spin 1s linear infinite; pointer-events: none; }
 
 /* Bottom tabs */
 .tabbar {
