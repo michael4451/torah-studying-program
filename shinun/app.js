@@ -771,7 +771,7 @@ function renderPractice() {
   const body = $('#pbody');
   if (P.mode === 'learn') {
     const cov = S.settings.cover;
-    body.innerHTML = `<div class="cover-wrap" id="coverWrap"><div class="text-view" style="font-size:${fs}px">${displayText(src)}</div>${cov ? `<div class="cover" id="cover"></div><div class="cover-grip" id="coverGrip" title="גרור למעלה ולמטה"><span></span></div>` : ''}</div>
+    body.innerHTML = `<div class="cover-wrap" id="coverWrap"><div class="text-view" style="font-size:${fs}px">${displayText(src)}</div>${cov ? `<div class="cover" id="cover"></div><div class="cover-grip" id="coverGrip" title="גרור למעלה ולמטה"><span></span></div><div class="cover-side" id="coverR"><span></span></div><div class="cover-side" id="coverL"><span></span></div>` : ''}</div>
     <div class="toolbar">
       ${'speechSynthesis' in window ? '<button class="btn" id="ttsBtn">🔊 השמע</button>' : ''}
       <button class="btn ghost small" id="nikBtn">${S.settings.nikud ? 'הסתר ניקוד' : 'הצג ניקוד'}</button>
@@ -811,7 +811,20 @@ function setupCover() {
     y = Math.max(0, Math.min(wrap.clientHeight, v));
     cv.style.top = y + 'px'; cv.style.height = (wrap.clientHeight - y) + 'px';
     grip.style.top = y + 'px';
+    for (const sd of sides) sd.firstChild.style.top = y + 'px';
   };
+  // the empty margins beside the text drag the cover too
+  const sides = [$('#coverR'), $('#coverL')];
+  const fitSides = () => {
+    if (!wrap.isConnected) { window.removeEventListener('resize', fitSides); return; }
+    const r = wrap.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    const right = Math.max(0, vw - r.right - 2), left = Math.max(0, r.left - 2);
+    sides[0].style.cssText = `right:${-right}px;width:${right}px`;
+    sides[1].style.cssText = `left:${-left}px;width:${left}px`;
+    sides[0].hidden = right < 24; sides[1].hidden = left < 24;   // a phone has no margins: drag the cover itself
+  };
+  fitSides();
+  window.addEventListener('resize', fitSides);
   set(0);
   let drag = null;
   const scroller = document.scrollingElement || document.documentElement;
@@ -849,7 +862,7 @@ function setupCover() {
   };
   const snap = () => { const g = gaps(); set(g.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a), 0)); };
   const up = () => { if (!drag) return; cancelAnimationFrame(drag.raf); drag = null; snap(); };
-  for (const el of [cv, grip]) {
+  for (const el of [cv, grip, ...sides]) {
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);

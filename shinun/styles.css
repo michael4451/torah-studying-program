@@ -218,3 +218,5 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--gold); }
 .cover { position: absolute; left: 0; right: 0; top: 0; height: 0; background: #0d0f12; border-radius: var(--radius); touch-action: none; cursor: ns-resize; }
 .cover-grip { position: absolute; left: 0; right: 0; height: 44px; margin-top: -22px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: ns-resize; z-index: 2; }
 .cover-grip span { width: 72px; height: 8px; border-radius: 4px; background: #2f5d8a; box-shadow: 0 0 0 3px var(--card), 0 1px 6px rgba(0,0,0,.35); }
+.cover-side { position: absolute; top: 0; bottom: 0; touch-action: none; cursor: ns-resize; z-index: 2; }
+.cover-side span { position: absolute; left: 50%; width: 10px; height: 46px; margin: -23px 0 0 -5px; border-radius: 5px; background: #2f5d8a; opacity: .75; }
