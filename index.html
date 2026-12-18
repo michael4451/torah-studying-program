@@ -206,7 +206,11 @@
   /* ============ the app's screens: home, text mapping, exam material, exam questions ============ */
   .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
   body[data-view="home"] #viewHome, body[data-view="map"] #viewMap,
-  body[data-view="topics"] #viewTopics, body[data-view="exams"] #viewExams, body[data-view="study"] #viewStudy { display: flex; }
+  body[data-view="topics"] #viewTopics, body[data-view="exams"] #viewExams, body[data-view="study"] #viewStudy,
+  body[data-view="shinun"] #viewShinun { display: flex; }
+  /* memorization ("שינון בעל פה"): its own page in a frame, filling the screen; it has its own ⌂ button */
+  #viewShinun { padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); }
+  #shinunFrame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--bg); }
   /* study by siman */
   .st-nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--pane2); }
   .st-nav button { min-width: 2.6em; padding: 3px 6px; font-size: 13.5px; }
@@ -248,6 +252,7 @@
   .home-sub { color: var(--muted); margin: 0 0 28px; font-size: 15px; }
   .home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
   .hcard { text-align: start; white-space: normal; display: flex; flex-direction: column; gap: 6px; padding: 20px; border-radius: 14px; font-size: 15px; line-height: 1.5; }
+  .home-cards .hcard:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .hcard .ic { font-size: 30px; }
   .hcard b { font-size: 19px; }
   .hcard span:last-child { color: var(--muted); }
@@ -311,15 +316,18 @@
 <script>document.body.dataset.view = (() => { try { return JSON.parse(localStorage.getItem("tbweb:view")) || "home"; } catch { return "home"; } })();</script>
 <div id="viewHome" class="view"><div class="vscroll"><div class="home-wrap">
   <h1>לימוד לבחינות הרבנות</h1>
-  <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · שיוך הטור והבית יוסף לשולחן ערוך</p>
+  <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · לימוד ושיוך הטור והבית יוסף לשולחן ערוך · שינון בעל פה</p>
   <div class="home-cards">
     <button class="hcard" data-go="topics"><span class="ic">📚</span><b>חומר הבחינות</b><span>לכל נושא: אילו סימנים צריך לדעת, ובאילו מפרשים</span></button>
     <button class="hcard" data-go="exams"><span class="ic">📝</span><b>שאלות מבחינות</b><span id="homeExamsInfo">שאלות מבחינות הרבנות הקודמות, לפי נושא ומועד</span></button>
     <button class="hcard" data-go="study"><span class="ic">📖</span><b>לימוד לפי סימן</b><span>שולחן ערוך סעיף אחר סעיף, ולכל סעיף הטור, הבית יוסף והמפרשים שלו – לפי השיוכים</span></button>
     <button class="hcard" data-go="map"><span class="ic">🔗</span><b>שיוך טור ובית יוסף</b><span id="homeMapInfo">שיוך מקטעי הטור והבית יוסף לסעיפי השולחן ערוך</span></button>
+    <button class="hcard" data-go="shinun"><span class="ic">🧠</span><b>שינון בעל פה</b><span>משנה, גמרא ושולחן ערוך: לימוד, כתיבה ודקלום בעל פה, עם חזרה מרווחת, נקודות והישגים</span></button>
   </div>
   <div class="home-foot"><button class="themeBtn" title="מצב תצוגה">◐</button><span class="note2">הכול עובד גם בלי אינטרנט. השיוכים נשמרים במכשיר – גיבוי בתפריט "☰ קבצים" שבמסך השיוך.</span></div>
 </div></div></div>
+
+<div id="viewShinun" class="view"></div>
 
 <div id="viewTopics" class="view">
   <div class="vbar">
@@ -1548,6 +1556,14 @@ function go(v, opts = {}) {
   else if (v === "exams") showExams(opts);
   else if (v === "study") showStudy(opts);
   else if (v === "map") { if (opts.key && opts.key !== curKey) selectSet(opts.key); requestAnimationFrame(drawLink); }
+  else if (v === "shinun") showShinun();
+}
+// the memorization app (web/shinun) is loaded on first use, then kept, so it stays where you left it
+function showShinun() {
+  if ($("#shinunFrame")) return;
+  const f = document.createElement("iframe");
+  f.id = "shinunFrame"; f.title = "שינון בעל פה"; f.src = "shinun/index.html"; f.allow = "microphone; autoplay";
+  $("#viewShinun").appendChild(f);
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
 

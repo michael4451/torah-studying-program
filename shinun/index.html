@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>שינון בעל פה</title>
+  <!-- Part of SAP: shown inside SAP's "שינון בעל פה" screen. Light/dark follows SAP's ◐ setting. -->
+  <script>
+    (function () {
+      function theme() {
+        var t = null;
+        try { t = JSON.parse(localStorage.getItem('tbweb:theme')); } catch (e) {}
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        else delete document.documentElement.dataset.theme;
+      }
+      theme();
+      window.addEventListener('storage', function (e) { if (e.key === 'tbweb:theme') theme(); });
+    })();
+  </script>
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="sapHome" aria-label="המסך הראשי של SAP" title="מסך ראשי">⌂</button>
+    <button class="icon-btn" id="backBtn" aria-label="חזרה">→</button>
+    <a href="#/" class="brand">שינון<span>בעל פה</span></a>
+    <div class="top-stats" id="topStats"></div>
+  </header>
+  <main id="app"></main>
+  <nav class="tabbar">
+    <a href="#/" data-tab="home"><span>🏠</span>בית</a>
+    <a href="#/lib/mishnah" data-tab="mishnah"><span>📜</span>משנה</a>
+    <a href="#/lib/gemara" data-tab="gemara"><span>📚</span>גמרא</a>
+    <a href="#/lib/sa" data-tab="sa"><span>⚖️</span>שו"ע</a>
+    <a href="#/review" data-tab="review"><span>🔁</span>חזרה</a>
+    <a href="#/settings" data-tab="settings"><span>⚙️</span>הגדרות</a>
+  </nav>
+  <div id="toasts"></div>
+  <div id="modal" class="modal hidden"></div>
+  <script src="catalog.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
