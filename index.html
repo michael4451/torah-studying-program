@@ -223,10 +223,14 @@
   .st-t + .st-t { margin-top: 6px; }
   .st-also { font-family: var(--ui-font); font-size: 12px; color: var(--muted); }
   .st-TR { border-color: hsl(210 45% 55%); } .st-BY { border-color: hsl(150 35% 45%); }
-  .st-MA { border-color: hsl(35 60% 55%); } .st-MB { border-color: hsl(280 30% 60%); }
-  .st-MA .st-t, .st-MB .st-t { font-size: calc(15.5px * var(--textScale, 1)); }
+  .st-MA, .st-SK, .st-HM, .st-SM { border-color: hsl(35 60% 55%); }
+  .st-MB, .st-TZ, .st-BS { border-color: hsl(280 30% 60%); }
+  .st-PT { border-color: hsl(0 40% 60%); }
+  .st-c .st-t { font-size: calc(15.5px * var(--textScale, 1)); }
+  #studyShow label[hidden] { display: none; }
   details.st-rest { margin-bottom: 12px; } details.st-rest summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 4px 0; }
-  body.hide-TR .st-TR, body.hide-BY .st-BY, body.hide-MA .st-MA, body.hide-MB .st-MB { display: none; }
+  body.hide-TR .st-TR, body.hide-BY .st-BY, body.hide-MA .st-MA, body.hide-MB .st-MB, body.hide-SK .st-SK, body.hide-TZ .st-TZ,
+  body.hide-PT .st-PT, body.hide-HM .st-HM, body.hide-BS .st-BS, body.hide-SM .st-SM { display: none; }
   body:not([data-view="map"]) #linkLine, body:not([data-view="map"]) #typeahead { display: none !important; }
   .homeBtn { font-size: 17px; line-height: 1; }
   .vbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
@@ -327,7 +331,7 @@
   <div class="vscroll"><div class="vwrap">
     <div id="trackNote" class="track-note"></div>
     <div id="topicList" class="topics"></div>
-    <p class="note2" style="margin-top:18px">לפי "מתכונת בחינות והוראות מעבר" של הרבנות הראשית (י"ד סיון תשע"ט). <span class="cm inapp">ירוק</span> = מפרש שיש באפליקציה. לחיצה על סימן פותחת אותו במסך השיוך; סימן ירוק = כבר שויך.
+    <p class="note2" style="margin-top:18px">לפי "מתכונת בחינות והוראות מעבר" של הרבנות הראשית (י"ד סיון תשע"ט). <span class="cm inapp">ירוק</span> = מפרש שיש באפליקציה (בסימנים שיש להם דף בוויקיטקסט; פתחי תשובה קיים שם רק בחלק מהסימנים). לחיצה על סימן פותחת אותו במסך השיוך; סימן ירוק = כבר שויך.
     לפי הוראות המעבר, מילה וגירות כבר אינה בין נושאי הבחינות לכשירות רבנית.</p>
   </div></div>
 </div>
@@ -336,7 +340,7 @@
   <div class="vbar">
     <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><h1>לימוד</h1>
     <span class="group"><select id="stPart" title="חלק בשולחן ערוך"></select><button id="stPrev" title="הסימן הקודם">→</button><select id="stSet" title="סימן (✓ = יש בו שיוך)"></select><button id="stNext" title="הסימן הבא">←</button></span>
-    <span class="group" id="studyShow"><label><input type="checkbox" data-k="TR"> טור</label><label><input type="checkbox" data-k="BY"> בית יוסף</label><label><input type="checkbox" data-k="MA"> מ"א</label><label><input type="checkbox" data-k="MB"> מ"ב</label></span>
+    <span class="group" id="studyShow"><label><input type="checkbox" data-k="TR"> טור</label><label><input type="checkbox" data-k="BY"> בית יוסף</label><label><input type="checkbox" data-k="MA"> מ"א</label><label><input type="checkbox" data-k="MB"> מ"ב</label><label><input type="checkbox" data-k="SM"> סמ"ע</label><label><input type="checkbox" data-k="SK"> ש"ך</label><label><input type="checkbox" data-k="TZ"> ט"ז</label><label><input type="checkbox" data-k="HM"> ח"מ</label><label><input type="checkbox" data-k="BS"> ב"ש</label><label><input type="checkbox" data-k="PT"> פ"ת</label></span>
     <span class="group" title="גודל הטקסט"><button class="fontDown" aria-label="הקטנת הטקסט">א−</button><button class="fontUp" aria-label="הגדלת הטקסט">א+</button></span>
     <button id="stToMap" title="פתיחת הסימן במסך השיוך">🔗 לשיוך</button>
   </div>
@@ -409,7 +413,7 @@
     <div class="pane-head">שולחן ערוך
       <span class="hint mouse-only">לחיצה = בחירת חלק</span><span class="hint touch-only">נגיעה = בחירת חלק</span>
       <label><input type="checkbox" id="chkAssigned" checked> הצג משויכים</label>
-      <label><input type="checkbox" id="chkComm"> מ"א / מ"ב</label>
+      <label><input type="checkbox" id="chkComm"> מפרשים</label>
     </div>
     <div id="saList"></div>
   </section>
@@ -521,7 +525,9 @@ let docs = {};            // TR/BY -> { name, body, hash }
 let seifim = [];          // [{ n, label, text }]
 let seifByN = new Map();
 let saHash = "";
-let comm = { MA: new Map(), MB: new Map() };
+// commentaries on the SA (book code, name); each part of the SA has some of them
+const COMM_BOOKS = [["MA", "מגן אברהם"], ["MB", "משנה ברורה"], ["SM", 'סמ"ע'], ["SK", 'ש"ך'], ["TZ", 'ט"ז'], ["HM", "חלקת מחוקק"], ["BS", "בית שמואל"], ["PT", "פתחי תשובה"]];
+let comm = {};
 // state: { TR: {cuts:[], assign:{start:[pieceId]}}, BY: {...}, SA: {cuts:{n:[offsets]}} }
 // pieceId = "<seif number>.<start offset within the seif text>", e.g. "3.0", "3.412"
 let state = null;
@@ -615,8 +621,8 @@ async function selectSet(key) {
   seifim = [{ n: 0, label: "כללי", text: "פתיחה / דברים כלליים שאינם שייכים לסעיף מסוים" }, ...sa.order];
   seifByN = new Map(seifim.map(s => [s.n, s]));
   saHash = hash(seifim.map(s => s.n + ":" + s.text).join("|"));
-  comm = { MA: new Map(), MB: new Map() };
-  for (const k of ["MA", "MB"]) if (texts[k] != null) comm[k] = parseBySeif(texts[k]).map;
+  comm = {};
+  for (const [k] of COMM_BOOKS) comm[k] = texts[k] != null ? parseBySeif(texts[k]).map : new Map();
   state = await loadMapping(key);
   undoStack = []; redoStack = []; target = null;
   const lastDoc = LS.get("lastDoc");
@@ -1220,7 +1226,7 @@ function renderSA() {
       return `<div class="piece" data-id="${p.id}"><div class="piece-head">${multi ? `<span class="pl">חלק ${p.part}</span>` : ""}<span class="ptools">${p.part > 1 ? `<button data-sa="merge" title="איחוד עם החלק הקודם">מזג ↑</button>` : ""}</span></div><div class="piece-text${s.n === 0 ? " general" : ""}">${esc(p.text)}</div><div class="alist" data-alist="${p.id}"></div></div>`;
     }).join("");
     let c = "";
-    if (show && s.n > 0) for (const k of ["MA", "MB"]) { const t = comm[k].get(s.n); if (t?.text) c += `<details class="comm"><summary>${k === "MA" ? "מגן אברהם" : "משנה ברורה"}</summary><div class="ctext">${esc(t.text)}</div></details>`; }
+    if (show && s.n > 0) for (const [k, name] of COMM_BOOKS) { const t = comm[k].get(s.n); if (t?.text) c += `<details class="comm"><summary>${name}</summary><div class="ctext">${esc(t.text)}</div></details>`; }
     return `<div class="seif" data-n="${s.n}" style="--h:${hue(s.n)}"><div class="seif-head">${s.n === 0 ? "כללי / פתיחה" : "סעיף " + esc(s.label)}<span class="counts" data-counts="${s.n}"></span></div>${pieces}${c}</div>`;
   }).join("");
   pane.scrollTop = top;
@@ -1497,7 +1503,7 @@ window.addEventListener("beforeunload", e => { if (dirty) { flushSave(); e.preve
 /* ============================== screens: home, exam material, exam questions ============================== */
 const SYLLABUS_URL = "https://www.gov.il/BlobFolder/generalpage/meida_rabanut/he/%D7%9E%D7%AA%D7%9B%D7%95%D7%A0%D7%AA%20%D7%91%D7%97%D7%99%D7%A0%D7%95%D7%AA%20%D7%95%D7%94%D7%95%D7%A8%D7%90%D7%95%D7%AA%20%D7%9E%D7%A2%D7%91%D7%A8%20.pdf";
 // the exam material by topic ("מתכונת בחינות והוראות מעבר", הרבנות הראשית, תשע"ט). items: [from, to, note]
-const COMM_IN_APP = new Set(["טור", "בית יוסף", "שולחן ערוך והגה", "מגן אברהם", "משנה ברורה"]);
+const COMM_IN_APP = new Set(["טור", "בית יוסף", "שולחן ערוך והגה", "מגן אברהם", "משנה ברורה", 'ש"ך', 'ט"ז', "פתחי תשובה", "חלקת מחוקק", "בית שמואל", 'סמ"ע']);
 const C_OC = ["טור", "בית יוסף", "שולחן ערוך והגה", "משנה ברורה"];
 const C_YD = ["טור", "בית יוסף", "שולחן ערוך והגה", 'ש"ך', 'ט"ז', "פתחי תשובה"];
 const TOPICS = [
@@ -1596,7 +1602,7 @@ $("#topicList").addEventListener("click", e => {
 });
 
 /* ---- study by siman: each part of the SA with the TR / BY segments linked to it and the commentaries ---- */
-const STUDY_SHOW = Object.assign({ TR: true, BY: true, MA: true, MB: true }, LS.get("studyShow") || {});
+const STUDY_SHOW = Object.assign({ TR: true, BY: true, MA: true, MB: true, SM: true, SK: true, TZ: true, HM: true, BS: true, PT: true }, LS.get("studyShow") || {});
 for (const c of document.querySelectorAll("#studyShow input")) {
   c.checked = STUDY_SHOW[c.dataset.k];
   c.onchange = () => { STUDY_SHOW[c.dataset.k] = c.checked; LS.set("studyShow", STUDY_SHOW); c.blur(); document.body.classList.toggle("hide-" + c.dataset.k, !c.checked); };
@@ -1650,8 +1656,9 @@ async function studyOpen(key) {
   const pieceLabel = id => { const n = +id.split(".")[0]; const arr = pieces.get(n) || []; const p = arr.find(x => x.id === id); return (n ? sa.map.get(n)?.label || n : "כללי") + (p && p.of > 1 ? "/" + p.part : ""); };
   const blk = (k, name, items) => items?.length ? `<div class="st-blk st-${k}"><div class="st-k">${name}</div>${items.map(g =>
     `<div class="st-t">${esc(g.text)}${g.also?.length ? ` <span class="st-also">(גם ב${g.also.map(pieceLabel).map(esc).join(", ")})</span>` : ""}</div>`).join("")}</div>` : "";
-  const MA = texts.MA != null ? parseBySeif(texts.MA).map : new Map(), MB = texts.MB != null ? parseBySeif(texts.MB).map : new Map();
-  const cblk = (k, name, m, n) => m.get(n)?.text ? `<div class="st-blk st-${k}"><div class="st-k">${name}</div><div class="st-t">${esc(m.get(n).text)}</div></div>` : "";
+  const cm = COMM_BOOKS.filter(([k]) => texts[k] != null).map(([k, name]) => [k, name, parseBySeif(texts[k]).map]);
+  for (const l of document.querySelectorAll("#studyShow label")) { const k = l.firstElementChild.dataset.k; l.hidden = !["TR", "BY"].includes(k) && texts[k] == null; }
+  const cblk = (k, name, m, n) => m.get(n)?.text ? `<div class="st-blk st-c st-${k}"><div class="st-k">${name}</div><div class="st-t">${esc(m.get(n).text)}</div></div>` : "";
   let html = "";
   if (!rec || !anyLink) html += `<div class="st-note">לסימן הזה עוד אין שיוך, ולכן מוצג כאן השולחן ערוך עם המפרשים, והטור והבית יוסף בסוף. <button data-tomap="${key}">🔗 לשיוך הסימן</button></div>`;
   if (problems.length) html += `<div class="st-note">הטקסט של ${problems.join(" ושל ")} השתנה מאז השיוך, ולכן הוא לא מוצג לפי סעיפים.</div>`;
@@ -1662,7 +1669,7 @@ async function studyOpen(key) {
     html += `<div class="st-seif" id="st-${s.n}"><div class="st-h">סעיף ${esc(s.label)}</div>` + arr.map(p => {
       const l = linked[p.id] || {};
       return `<div class="st-piece">${arr.length > 1 ? `<div class="st-pl">חלק ${p.part}</div>` : ""}<div class="st-sa">${esc(p.text)}</div>${blk("TR", "טור", l.TR)}${blk("BY", "בית יוסף", l.BY)}</div>`;
-    }).join("") + cblk("MA", "מגן אברהם", MA, s.n) + cblk("MB", "משנה ברורה", MB, s.n) + `</div>`;
+    }).join("") + cm.map(([k, name, m]) => cblk(k, name, m, s.n)).join("") + `</div>`;
   }
   // text not (yet) linked to any seif
   for (const k of ["TR", "BY"]) {
