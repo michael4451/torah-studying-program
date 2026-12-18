@@ -98,7 +98,7 @@ const DB = {
 /* ---------------- state ---------------- */
 const DEFAULT_STATE = () => ({
   v: 1, xp: 0, units: {}, streak: { count: 0, last: -1 }, daily: { day: -1, xp: 0 }, ach: {}, recent: [],
-  settings: { nikud: true, live: true, dailyGoal: 100, ignoreParens: true, ttsRate: 0.85, diff: 1, fontSize: 26 },
+  settings: { nikud: true, live: true, dailyGoal: 100, ignoreParens: true, ttsRate: 0.85, diff: 1, fontSize: 26, rows: true },
 });
 let S = DEFAULT_STATE();
 let saveTimer = null;
@@ -288,6 +288,134 @@ function buildSource(html) {
     disp.push(d);
   }
   return { header, disp, words };
+}
+/* ---------------- mishnah rows (line structure from Wikisource "משנה מנוקדת") ----------------
+ * The words stay Sefaria's (grading is unchanged). Wikisource's vocalized chapter page
+ * ("משנה ברכות א ניקוד") only supplies where each line starts and how deep it is indented
+ * (leading ":" in the wikitext); those breaks are matched onto Sefaria's words. */
+const heBare = (n) => heNum(n).replace(/["']/g, '');
+function wsChapterTitle(bi, ci) {
+  return `${CORPORA.mishnah.books[bi].h} ${heBare(ci + 1)} ניקוד`;
+}
+function wsClean(s) {
+  let t = s.replace(/<ref[^>]*\/>/gi, '').replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, '');
+  for (let i = 0; i < 5 && /\{\{[^{}]*\}\}/.test(t); i++) t = t.replace(/\{\{[^{}]*\}\}/g, '');
+  t = t.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/'{2,}/g, '').replace(/<[^>]*>/g, '');
+  return t.replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+/** wikitext of a chapter page → { "<mishnah index>": [[depth, text], ...] } */
+function wsParse(wt) {
+  const secs = {};
+  const re = /<קטע התחלה\s*=\s*"?([^"\/>]+?)"?\s*\/>([\s\S]*?)<קטע סוף\s*=\s*"?\1"?\s*\/>/g;
+  let m;
+  while ((m = re.exec(wt))) {
+    const lab = m[1].trim();
+    let idx = -1;
+    for (let i = 1; i <= 60; i++) if (heBare(i) === lab) { idx = i - 1; break; }
+    if (idx < 0) continue;
+    const lines = [];
+    for (const raw of m[2].split('\n')) {
+      const mm = raw.match(/^\s*([:*#]*)(.*)$/);
+      const txt = wsClean(mm[2]);
+      if (txt) lines.push([mm[1].length, txt]);
+    }
+    if (lines.length) secs[idx] = lines;
+  }
+  return secs;
+}
+const rowsMem = new Map();
+async function cachedRows(bi, ci) {
+  const k = `ws:${bi}:${ci}`;
+  if (rowsMem.has(k)) return rowsMem.get(k);
+  const r = await DB.get('kv', k).catch(() => null);
+  if (r) rowsMem.set(k, r);
+  return r || null;
+}
+async function fetchRows(bi, ci) {
+  const k = `ws:${bi}:${ci}`;
+  const url = 'https://he.wikisource.org/w/api.php?action=parse&format=json&formatversion=2&prop=wikitext&redirects=1&origin=*&page='
+    + encodeURIComponent(wsChapterTitle(bi, ci));
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  // a page that doesn't exist is remembered (as empty) so we don't ask again; the text then gets punctuation rows
+  const rec = { at: Date.now(), secs: j.parse && j.parse.wikitext ? wsParse(j.parse.wikitext) : {} };
+  if (!j.parse && !(j.error && j.error.code === 'missingtitle')) throw new Error('bad reply');
+  await DB.put('kv', k, rec).catch(() => {});
+  rowsMem.set(k, rec);
+  return rec;
+}
+const rowKey = (raw) => variantKey(normWord(raw));
+/** Mark disp tokens that start a row: d.row = indent depth. lines: [[depth, text], ...] or null (punctuation fallback). */
+function applyRows(src, lines) {
+  const disp = src.disp;
+  disp.forEach((d) => { delete d.row; });
+  if (!disp.length) return;
+  if (!lines || !lines.length) {
+    // fallback: a new row after each sentence-ending mark
+    disp[0].row = 0;
+    for (let i = 0; i < disp.length - 1; i++) if (/[.:;?!]["”׳']?$/.test(stripNikud(disp[i].raw))) disp[i + 1].row = 0;
+    src.rowsFrom = 'punct';
+    return;
+  }
+  // wiki words, each tagged with its line
+  const ww = [];
+  lines.forEach(([dep, txt], li) => txt.replace(/־/g, '־ ').split(/\s+/).forEach((t, k) => {
+    const key = rowKey(t);
+    if (key) ww.push({ key, li, k });
+  }));
+  const a = disp.map((d) => rowKey(d.raw));
+  // LCS between Sefaria's tokens and the wiki words
+  const n = a.length, m = ww.length, W = m + 1;
+  const L = new Uint16Array((n + 1) * W);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+    L[i * W + j] = a[i] && a[i] === ww[j].key ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+  }
+  const match = new Map(); // wiki word index → disp index
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (a[i] && a[i] === ww[j].key) { match.set(j, i); i++; j++; }
+    else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++; else j++;
+  }
+  const matchedDisp = new Set(match.values());
+  disp[0].row = lines[0][0];
+  let last = 0;
+  lines.forEach(([dep], li) => {
+    if (li === 0) return;
+    const first = ww.findIndex((w, j) => w.li === li && match.has(j));
+    if (first < 0) return;
+    let at = match.get(first);
+    // pull back over this line's leading words that didn't match exactly
+    for (let back = ww[first].k; back > 0 && at - 1 > last && !matchedDisp.has(at - 1); back--) at--;
+    if (at > last) { disp[at].row = dep; last = at; }
+  });
+  src.rowsFrom = 'ws';
+}
+/** Wrap token html into rows when the source has them and rows are on */
+function rowsHtml(src, parts) {
+  if (!S.settings.rows || !src.disp.some((d) => d.row !== undefined)) return parts.join(' ');
+  let out = '', cur = null;
+  src.disp.forEach((d, i) => {
+    if (d.row !== undefined || cur === null) {
+      if (cur !== null) out += cur.join(' ') + '</div>';
+      out += `<div class="ln" style="--ind:${d.row || 0}">`;
+      cur = [];
+    }
+    if (parts[i]) cur.push(parts[i]);
+  });
+  return out + (cur ? cur.join(' ') + '</div>' : '');
+}
+/** Give a mishnah practice source its rows: cached Wikisource layout now, otherwise punctuation rows and fetch in the background */
+async function attachRows(p) {
+  if (p.corpus !== 'mishnah') return;
+  const rec = await cachedRows(p.bi, p.ci);
+  if (rec) { applyRows(p.src, rec.secs[p.si] || null); return; }
+  applyRows(p.src, null);
+  if (!navigator.onLine) return;
+  fetchRows(p.bi, p.ci).then((r) => {
+    if (P !== p) return;
+    applyRows(p.src, r.secs[p.si] || null);
+    if (P.mode === 'write') updateLive(); else renderPractice();
+  }).catch(() => {});
 }
 function userWords(text) {
   const toks = text.replace(/־/g, ' ').split(/\s+/).filter(Boolean);
@@ -582,6 +710,7 @@ async function viewUnit(corpus, bi, ci, si, query) {
   const defMode = !u || !u.n ? 'learn' : 'write';
   P = { corpus, bi, ci, si, id, src, mode: P && P.id === id ? P.mode : defMode, review: query.q === 'review',
     hinted: new Set(), revealed: false, startedAt: Date.now(), lastOk: 0, text: '' };
+  await attachRows(P);
   // remember recent
   S.recent = [id, ...S.recent.filter((k) => k !== id)].slice(0, 12);
   save();
@@ -612,8 +741,8 @@ function displayText(src, opts = {}) {
       if (st) cls += ' w ' + st;
     }
     return cls ? `<span class="${cls.trim()}">${t}</span>` : t;
-  }).join(' ');
-  return (src.header ? `<span class="hdr">${esc(src.header)}</span>` : '') + body;
+  });
+  return (src.header ? `<span class="hdr">${esc(src.header)}</span>` : '') + rowsHtml(src, body);
 }
 function renderPractice() {
   const { corpus, bi, ci, si, id, src } = P;
@@ -643,12 +772,14 @@ function renderPractice() {
     <div class="toolbar">
       ${'speechSynthesis' in window ? '<button class="btn" id="ttsBtn">🔊 השמע</button>' : ''}
       <button class="btn ghost small" id="nikBtn">${S.settings.nikud ? 'הסתר ניקוד' : 'הצג ניקוד'}</button>
+      ${P.corpus === 'mishnah' ? `<button class="btn ghost small" id="rowsBtn" title="${P.src.rowsFrom === 'ws' ? 'חלוקה לשורות לפי &quot;משנה מנוקדת&quot; בוויקיטקסט' : 'חלוקה לשורות לפי סימני הפיסוק'}">${S.settings.rows ? '¶ טקסט רציף' : '☰ שורות'}</button>` : ''}
       <button class="btn ghost small" id="fsMinus">א-</button><button class="btn ghost small" id="fsPlus">א+</button>
       <span style="flex:1"></span>
       <button class="btn gold" id="goWrite">✍️ עכשיו בעל פה</button>
     </div>
     <p class="muted small">טיפ: קרא את הטקסט כמה פעמים בקול, נסה לומר אותו בלי להסתכל, ואז עבור לכתיבה בעל פה.</p>`;
     $('#nikBtn').onclick = () => { S.settings.nikud = !S.settings.nikud; save(); renderPractice(); };
+    const rb = $('#rowsBtn'); if (rb) rb.onclick = () => { S.settings.rows = !S.settings.rows; save(); renderPractice(); };
     $('#fsMinus').onclick = () => { S.settings.fontSize = Math.max(16, fs - 2); save(); renderPractice(); };
     $('#fsPlus').onclick = () => { S.settings.fontSize = Math.min(44, fs + 2); save(); renderPractice(); };
     $('#goWrite').onclick = () => {
@@ -730,8 +861,8 @@ function updateLive() {
       if (diff === 0 && d.w[0] % 2 === 0) return `<span class="w faded">${esc(word)}</span>`;
       if (diff === 1) return `<span class="slot first">${esc(plain[0] || '')}…</span>`;
       return `<span class="slot" style="width:${plain.length * 0.5}em"></span>`;
-    }).join(' ');
-    skel.innerHTML = (P.src.header ? `<span class="hdr">${esc(P.src.header)}</span>` : '') + html;
+    });
+    skel.innerHTML = (P.src.header ? `<span class="hdr">${esc(P.src.header)}</span>` : '') + rowsHtml(P.src, html);
     const oks = skel.querySelectorAll('.w.ok, .w.near, .w.hinted');
     const lastEl = oks[oks.length - 1];
     if (lastEl && skel.scrollHeight > skel.clientHeight) skel.scrollTop = Math.max(0, lastEl.offsetTop - skel.clientHeight / 3);
@@ -859,7 +990,7 @@ function renderOral(body) {
     ${hasMic ? '<button class="btn gold" id="oralMic">🎤 דקלם והמכשיר יבדוק</button>' : ''}
   </div>
   <div class="text-view ${P.revealed ? '' : 'blur'}" id="oralText" style="font-size:${S.settings.fontSize}px">${P.oralHint && !P.revealed
-    ? P.src.disp.map((d) => esc((stripNikud(d.raw).replace(/[^א-ת]/g, '')[0] || '')) + (d.w.length ? '׳' : '')).join(' ')
+    ? rowsHtml(P.src, P.src.disp.map((d) => esc((stripNikud(d.raw).replace(/[^א-ת]/g, '')[0] || '')) + (d.w.length ? '׳' : '')))
     : displayText(P.src)}</div>
   <div class="toolbar" id="oralBtns">
     ${P.revealed ? `
