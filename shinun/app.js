@@ -98,7 +98,7 @@ const DB = {
 /* ---------------- state ---------------- */
 const DEFAULT_STATE = () => ({
   v: 1, xp: 0, units: {}, streak: { count: 0, last: -1 }, daily: { day: -1, xp: 0 }, ach: {}, recent: [],
-  settings: { nikud: true, live: true, dailyGoal: 100, ignoreParens: true, ttsRate: 0.85, diff: 1, fontSize: 20, rows: true, cover: false, coverDir: 'down', fsV2: true },
+  settings: { nikud: true, live: true, dailyGoal: 100, ignoreParens: true, ttsRate: 0.85, diff: 1, fontSize: 20, rows: true, cover: false, fsV2: true },
 });
 let S = DEFAULT_STATE();
 let saveTimer = null;
@@ -778,7 +778,6 @@ function renderPractice() {
       ${P.corpus === 'mishnah' ? `<button class="btn ghost small" id="rowsBtn" title="${P.src.rowsFrom === 'ws' ? 'חלוקה לשורות לפי &quot;משנה מנוקדת&quot; בוויקיטקסט' : 'חלוקה לשורות לפי סימני הפיסוק'}">${S.settings.rows ? '¶ טקסט רציף' : '☰ שורות'}</button>` : ''}
       <button class="btn ghost small" id="fsMinus">א-</button><button class="btn ghost small" id="fsPlus">א+</button>
       <button class="btn small ${cov ? '' : 'ghost'}" id="coverBtn" aria-pressed="${cov}" title="מלבן כהה שמכסה את הטקסט – גוררים אותו עם האצבע">⬛ ${cov ? 'הסר כיסוי' : 'כיסוי'}</button>
-      ${cov ? `<button class="btn ghost small" id="coverDirBtn" title="מכסה: גרירה למטה מכסה עוד שורות · חושף: הכול מכוסה וגרירה למטה חושפת">${S.settings.coverDir === 'reveal' ? '↓ חושף' : '↓ מכסה'}</button>` : ''}
       <span style="flex:1"></span>
       <button class="btn gold" id="goWrite">✍️ עכשיו בעל פה</button>
     </div>
@@ -788,7 +787,6 @@ function renderPractice() {
     $('#fsMinus').onclick = () => { S.settings.fontSize = Math.max(16, fs - 2); save(); renderPractice(); };
     $('#fsPlus').onclick = () => { S.settings.fontSize = Math.min(44, fs + 2); save(); renderPractice(); };
     $('#coverBtn').onclick = () => { S.settings.cover = !S.settings.cover; save(); renderPractice(); };
-    const cd = $('#coverDirBtn'); if (cd) cd.onclick = () => { S.settings.coverDir = S.settings.coverDir === 'reveal' ? 'down' : 'reveal'; save(); renderPractice(); };
     setupCover();
     $('#goWrite').onclick = () => {
       if (!P.learnedXp) { P.learnedXp = true; addXp(2); }
@@ -803,17 +801,15 @@ function renderPractice() {
 }
 
 /* ----- learn mode: the cover (a dark rectangle dragged with the finger) -----
- * "down": covers from the top of the text to the finger – moving down covers more.
- * "reveal": covers from the finger to the end – everything starts covered, moving down reveals. */
+ * It covers from the finger down to the end of the text: it starts covering everything,
+ * dragging down reveals line by line, dragging up covers again. */
 function setupCover() {
   const wrap = $('#coverWrap'), cv = $('#cover'), grip = $('#coverGrip');
   if (!cv) return;
-  const reveal = S.settings.coverDir === 'reveal';
   let y = 0;
   const set = (v) => {
     y = Math.max(0, Math.min(wrap.clientHeight, v));
-    if (reveal) { cv.style.top = y + 'px'; cv.style.height = (wrap.clientHeight - y) + 'px'; }
-    else { cv.style.top = '0'; cv.style.height = y + 'px'; }
+    cv.style.top = y + 'px'; cv.style.height = (wrap.clientHeight - y) + 'px';
     grip.style.top = y + 'px';
   };
   set(0);
