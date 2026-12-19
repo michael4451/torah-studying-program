@@ -1293,11 +1293,14 @@ function renderCard(i) {
   const el = document.querySelector(`.seg[data-i="${i}"]`); if (!el) return;
   const segs = getSegs(); el.outerHTML = cardHtml(segs[i], segs);
 }
+// the "כללי / פתיחה" card is shown only if something is linked to it (or it is selected)
+const usedGeneral = () => (target && nOf(target) === 0) || ["TR", "BY"].some(k => state[k] && getSegsFor(k).some(g => g.targets.some(id => nOf(id) === 0)));
 function renderSA() {
   if (!state) return;
   const pane = $("#saPane"), top = pane.scrollTop;
   const show = $("#chkComm").checked, P = getPieces();
-  $("#saList").innerHTML = seifim.map(s => {
+  const showGeneral = usedGeneral();
+  $("#saList").innerHTML = seifim.filter(s => s.n !== 0 || showGeneral).map(s => {
     const arr = P.byN.get(s.n);
     const pieces = arr.map(p => {
       const multi = p.nparts > 1;
@@ -1312,6 +1315,7 @@ function renderSA() {
 }
 function updateSA() {
   if (!state) return;
+  if (usedGeneral() !== !!document.querySelector('#saList .seif[data-n="0"]')) return renderSA();
   const counts = {}, lists = {};
   for (const k of ["TR", "BY"]) if (state[k]) for (const g of getSegsFor(k)) {
     for (const n of new Set(g.targets.map(nOf))) ((counts[n] ||= {})[k] = (counts[n][k] || 0) + 1);
