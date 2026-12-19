@@ -1560,9 +1560,13 @@ for (const [cls, d] of [[".fontDown", -0.1], [".fontUp", 0.1]]) for (const b of 
   b.onclick = e => { e.currentTarget.blur(); applyTextScale(textScale + d, true); if (document.body.dataset.view === "map") scrollSel(); };
 /* theme: "auto" (the device setting), "light" or "dark" */
 const THEMES = { auto: "◐ אוטומטי", light: "☀ בהיר", dark: "☾ כהה" };
+// "auto" (never chosen yet) follows the device; one tap then picks light or dark
+const isDarkNow = (t = theme) => t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
 function applyTheme(t) {
   if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  for (const b of document.querySelectorAll(".themeBtn")) { b.textContent = THEMES[t].split(" ")[0]; b.title = "מצב תצוגה: " + THEMES[t].split(" ")[1] + " (לחיצה מחליפה)"; }
+  // the button shows where one tap takes you: ☀ while dark, ☾ while light
+  const dark = isDarkNow(t);
+  for (const b of document.querySelectorAll(".themeBtn")) { b.textContent = dark ? "☀" : "☾"; b.title = dark ? "מעבר למצב בהיר" : "מעבר למצב כהה"; }
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--panel").trim();
   document.querySelector('meta[name="theme-color"]').content = bg;
   drawLink();
@@ -1572,7 +1576,7 @@ applyTheme(theme);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(theme));
 // light → dark → by the device → light … (the memorization screen calls this too, through parent.cycleTheme())
 function cycleTheme() {
-  theme = { auto: "light", light: "dark", dark: "auto" }[theme]; LS.set("theme", theme); applyTheme(theme);
+  theme = isDarkNow() ? "light" : "dark"; LS.set("theme", theme); applyTheme(theme);
   status("מצב תצוגה: " + THEMES[theme].split(" ")[1]);
   return theme;
 }

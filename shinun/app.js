@@ -1251,16 +1251,17 @@ $('#backBtn').onclick = () => history.back();
 $('#sapHome').onclick = () => { stopAudio(); const p = sap(); if (p) p.go('home'); else location.href = '../'; };
 if (!sap()) $('#sapHome').title = 'SAP';
 /* theme button: SAP keeps the choice (tbweb:theme); index.html applies it here */
-const THEME_ICON = { auto: '◐', light: '☀', dark: '☾' }, THEME_NAME = { auto: 'לפי המכשיר', light: 'בהיר', dark: 'כהה' };
 function themeNow() { try { return JSON.parse(localStorage.getItem('tbweb:theme')) || 'auto'; } catch (e) { return 'auto'; } }
-function showThemeBtn() { const t = themeNow(), b = $('#sapTheme'); b.textContent = THEME_ICON[t] || '◐'; b.title = 'מצב תצוגה: ' + (THEME_NAME[t] || '') + ' (לחיצה מחליפה)'; }
+const darkNow = () => { const t = themeNow(); return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); };
+// shows where one tap takes you: ☀ while dark, ☾ while light
+function showThemeBtn() { const b = $('#sapTheme'), d = darkNow(); b.textContent = d ? '☀' : '☾'; b.title = d ? 'מעבר למצב בהיר' : 'מעבר למצב כהה'; }
 showThemeBtn();
 window.addEventListener('storage', (e) => { if (e.key === 'tbweb:theme') showThemeBtn(); });
 $('#sapTheme').onclick = () => {
   const p = sap();
   if (p && p.cycleTheme) p.cycleTheme();
   else {
-    const t = { auto: 'light', light: 'dark', dark: 'auto' }[themeNow()];
+    const t = darkNow() ? 'light' : 'dark';
     localStorage.setItem('tbweb:theme', JSON.stringify(t));
     if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   }
