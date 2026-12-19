@@ -1238,6 +1238,22 @@ function route() {
 $('#backBtn').onclick = () => history.back();
 $('#sapHome').onclick = () => { stopAudio(); const p = sap(); if (p) p.go('home'); else location.href = '../'; };
 if (!sap()) $('#sapHome').title = 'SAP';
+/* theme button: SAP keeps the choice (tbweb:theme); index.html applies it here */
+const THEME_ICON = { auto: '◐', light: '☀', dark: '☾' }, THEME_NAME = { auto: 'לפי המכשיר', light: 'בהיר', dark: 'כהה' };
+function themeNow() { try { return JSON.parse(localStorage.getItem('tbweb:theme')) || 'auto'; } catch (e) { return 'auto'; } }
+function showThemeBtn() { const t = themeNow(), b = $('#sapTheme'); b.textContent = THEME_ICON[t] || '◐'; b.title = 'מצב תצוגה: ' + (THEME_NAME[t] || '') + ' (לחיצה מחליפה)'; }
+showThemeBtn();
+window.addEventListener('storage', (e) => { if (e.key === 'tbweb:theme') showThemeBtn(); });
+$('#sapTheme').onclick = () => {
+  const p = sap();
+  if (p && p.cycleTheme) p.cycleTheme();
+  else {
+    const t = { auto: 'light', light: 'dark', dark: 'auto' }[themeNow()];
+    localStorage.setItem('tbweb:theme', JSON.stringify(t));
+    if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  }
+  showThemeBtn();
+};
 $('#sapRefresh').onclick = () => { stopAudio(); const p = sap(); if (p && p.sapRefresh) p.sapRefresh(); else location.reload(); };
 window.addEventListener('hashchange', route);
 

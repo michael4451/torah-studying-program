@@ -274,7 +274,8 @@
   body.hide-PT .st-PT, body.hide-HM .st-HM, body.hide-BS .st-BS, body.hide-SM .st-SM { display: none; }
   body:not([data-view="map"]) #linkLine, body:not([data-view="map"]) #typeahead { display: none !important; }
   .homeBtn { font-size: 17px; line-height: 1; }
-  .refreshBtn { font-size: 17px; line-height: 1; }
+  .refreshBtn, .home-top .themeBtn, .vbar .themeBtn { font-size: 17px; line-height: 1; }
+  .home-top { display: flex; gap: 8px; }
   .home-top { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 5; }
   #viewHome { position: relative; }
   .refreshBtn.busy { animation: spin 1s linear infinite; pointer-events: none; }
@@ -358,7 +359,7 @@
 </head>
 <body>
 <script>document.body.dataset.view = (() => { try { return JSON.parse(localStorage.getItem("tbweb:view")) || "home"; } catch { return "home"; } })();</script>
-<div id="viewHome" class="view"><div class="home-top"><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button></div><div class="vscroll"><div class="home-wrap">
+<div id="viewHome" class="view"><div class="home-top"><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button></div><div class="vscroll"><div class="home-wrap">
   <h1>לימוד לבחינות הרבנות</h1>
   <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · לימוד ושיוך הטור והבית יוסף לשולחן ערוך · שינון בעל פה</p>
   <div class="home-cards">
@@ -369,14 +370,14 @@
     <button class="hcard" data-go="map"><span class="ic">🔗</span><b>שיוך טור ובית יוסף</b><span id="homeMapInfo">שיוך מקטעי הטור והבית יוסף לסעיפי השולחן ערוך</span></button>
     <button class="hcard" data-go="shinun"><span class="ic">🧠</span><b>שינון בעל פה</b><span>משנה, גמרא ושולחן ערוך: לימוד, כתיבה ודקלום בעל פה, עם חזרה מרווחת, נקודות והישגים</span></button>
   </div>
-  <div class="home-foot"><button class="themeBtn" title="מצב תצוגה">◐</button><span class="note2">הכול עובד גם בלי אינטרנט. השיוכים נשמרים במכשיר – גיבוי בתפריט "☰ קבצים" שבמסך השיוך.</span></div>
+  <div class="home-foot"><span class="note2">הכול עובד גם בלי אינטרנט. השיוכים נשמרים במכשיר – גיבוי בתפריט "☰ קבצים" שבמסך השיוך.</span></div>
 </div></div></div>
 
 <div id="viewShinun" class="view"></div>
 
 <div id="viewSpan" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><h1>פריסת החומר בשולחן ערוך</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>פריסת החומר בשולחן ערוך</h1>
     <label>מסלול: <select id="spanTrack"></select></label>
     <button id="spanMapBtn" aria-pressed="false" title="מסמן בירוק את הסימנים ששויכו במכשיר הזה">🔗 הצג שיוכים</button>
     <span class="sp"></span>
@@ -394,7 +395,7 @@
 
 <div id="viewTopics" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><h1>חומר הבחינות</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>חומר הבחינות</h1>
     <label>מסלול: <select id="trackSelect"></select></label>
     <span class="sp"></span>
     <a class="btn" id="lnkSyllabus" target="_blank" rel="noopener" title="מתכונת הבחינות והוראות המעבר (הרבנות הראשית, תשע&quot;ט)">📄 המסמך המקורי</a>
@@ -409,7 +410,7 @@
 
 <div id="viewStudy" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><h1>לימוד</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>לימוד</h1>
     <span class="group"><select id="stPart" title="חלק בשולחן ערוך"></select><button id="stPrev" title="הסימן הקודם">→</button><select id="stSet" title="סימן (✓ = יש בו שיוך)"></select><button id="stNext" title="הסימן הבא">←</button></span>
     <span class="group" id="studyShow"><label><input type="checkbox" data-k="TR"> טור</label><label><input type="checkbox" data-k="BY"> בית יוסף</label><label><input type="checkbox" data-k="MA"> מ"א</label><label><input type="checkbox" data-k="MB"> מ"ב</label><label><input type="checkbox" data-k="SM"> סמ"ע</label><label><input type="checkbox" data-k="SK"> ש"ך</label><label><input type="checkbox" data-k="TZ"> ט"ז</label><label><input type="checkbox" data-k="HM"> ח"מ</label><label><input type="checkbox" data-k="BS"> ב"ש</label><label><input type="checkbox" data-k="PT"> פ"ת</label></span>
     <span class="group" title="גודל הטקסט"><button class="fontDown" aria-label="הקטנת הטקסט">א−</button><button class="fontUp" aria-label="הגדלת הטקסט">א+</button></span>
@@ -421,7 +422,7 @@
 
 <div id="viewExams" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><h1>שאלות מבחינות</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>שאלות מבחינות</h1>
     <select id="exTopic" title="נושא"></select>
     <select id="exSession" title="מועד"></select>
     <input id="exSearch" type="search" placeholder="חיפוש בשאלות…" autocomplete="off">
@@ -1559,11 +1560,14 @@ function applyTheme(t) {
 let theme = LS.get("theme") || "auto";
 applyTheme(theme);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(theme));
-for (const b of document.querySelectorAll(".themeBtn")) b.onclick = e => {
-  e.currentTarget.blur();
+// light → dark → by the device → light … (the memorization screen calls this too, through parent.cycleTheme())
+function cycleTheme() {
   theme = { auto: "light", light: "dark", dark: "auto" }[theme]; LS.set("theme", theme); applyTheme(theme);
   status("מצב תצוגה: " + THEMES[theme].split(" ")[1]);
-};
+  return theme;
+}
+window.cycleTheme = cycleTheme;
+for (const b of document.querySelectorAll(".themeBtn")) b.onclick = e => { e.currentTarget.blur(); cycleTheme(); };
 $("#filterSelect").onchange = e => { filterVal = e.target.value; renderAll(); e.target.blur(); };
 $("#chkComm").onchange = e => { renderSA(); e.target.blur(); };
 $("#chkAssigned").onchange = e => { updateSA(); e.target.blur(); };
