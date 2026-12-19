@@ -274,7 +274,12 @@
   body.hide-PT .st-PT, body.hide-HM .st-HM, body.hide-BS .st-BS, body.hide-SM .st-SM { display: none; }
   body:not([data-view="map"]) #linkLine, body:not([data-view="map"]) #typeahead { display: none !important; }
   .homeBtn { font-size: 17px; line-height: 1; }
-  .refreshBtn, .home-top .themeBtn, .vbar .themeBtn { font-size: 17px; line-height: 1; }
+  .refreshBtn, .home-top .themeBtn, .vbar .themeBtn, .syncBtn { font-size: 17px; line-height: 1; }
+  .syncBtn { min-width: 2.6em; }
+  .syncBtn.warn { color: #c0392b; border-color: #c0392b; }
+  #syncDlg { width: min(520px, 92vw); }
+  #syncDlg h2 { margin: 0 0 6px; font-size: 20px; }
+  .moved-note { background: var(--target-soft, #fff3c4); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
   .home-top { display: flex; gap: 8px; }
   .home-top { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 5; }
   #viewHome { position: relative; }
@@ -359,8 +364,9 @@
 </head>
 <body>
 <script>document.body.dataset.view = (() => { try { return JSON.parse(localStorage.getItem("tbweb:view")) || "home"; } catch { return "home"; } })();</script>
-<div id="viewHome" class="view"><div class="home-top"><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button></div><div class="vscroll"><div class="home-wrap">
+<div id="viewHome" class="view"><div class="home-top"><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button></div><div class="vscroll"><div class="home-wrap">
   <h1>לימוד לבחינות הרבנות</h1>
+  <div class="moved-note" id="movedNote" hidden>האפליקציה עוברת לכתובת חדשה: <a href="https://torah.129-159-137-169.sslip.io/">torah.129-159-137-169.sslip.io</a>. כדי להעביר את השיוכים וההתקדמות לשם: לחץ על ☁ למעלה, חבר את מפתח הסנכרון וחכה ל-✓.</div>
   <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · לימוד ושיוך הטור והבית יוסף לשולחן ערוך · שינון בעל פה</p>
   <div class="home-cards">
     <button class="hcard" data-go="topics"><span class="ic">📚</span><b>חומר הבחינות</b><span>לכל נושא: אילו סימנים צריך לדעת, ובאילו מפרשים</span></button>
@@ -377,7 +383,7 @@
 
 <div id="viewSpan" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>פריסת החומר בשולחן ערוך</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>פריסת החומר בשולחן ערוך</h1>
     <label>מסלול: <select id="spanTrack"></select></label>
     <button id="spanMapBtn" aria-pressed="false" title="מסמן בירוק את הסימנים ששויכו במכשיר הזה">🔗 הצג שיוכים</button>
     <span class="sp"></span>
@@ -395,7 +401,7 @@
 
 <div id="viewTopics" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>חומר הבחינות</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>חומר הבחינות</h1>
     <label>מסלול: <select id="trackSelect"></select></label>
     <span class="sp"></span>
     <a class="btn" id="lnkSyllabus" target="_blank" rel="noopener" title="מתכונת הבחינות והוראות המעבר (הרבנות הראשית, תשע&quot;ט)">📄 המסמך המקורי</a>
@@ -410,7 +416,7 @@
 
 <div id="viewStudy" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>לימוד</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>לימוד</h1>
     <span class="group"><select id="stPart" title="חלק בשולחן ערוך"></select><button id="stPrev" title="הסימן הקודם">→</button><select id="stSet" title="סימן (✓ = יש בו שיוך)"></select><button id="stNext" title="הסימן הבא">←</button></span>
     <span class="group" id="studyShow"><label><input type="checkbox" data-k="TR"> טור</label><label><input type="checkbox" data-k="BY"> בית יוסף</label><label><input type="checkbox" data-k="MA"> מ"א</label><label><input type="checkbox" data-k="MB"> מ"ב</label><label><input type="checkbox" data-k="SM"> סמ"ע</label><label><input type="checkbox" data-k="SK"> ש"ך</label><label><input type="checkbox" data-k="TZ"> ט"ז</label><label><input type="checkbox" data-k="HM"> ח"מ</label><label><input type="checkbox" data-k="BS"> ב"ש</label><label><input type="checkbox" data-k="PT"> פ"ת</label></span>
     <span class="group" title="גודל הטקסט"><button class="fontDown" aria-label="הקטנת הטקסט">א−</button><button class="fontUp" aria-label="הגדלת הטקסט">א+</button></span>
@@ -422,7 +428,7 @@
 
 <div id="viewExams" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>שאלות מבחינות</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>שאלות מבחינות</h1>
     <select id="exTopic" title="נושא"></select>
     <select id="exSession" title="מועד"></select>
     <input id="exSearch" type="search" placeholder="חיפוש בשאלות…" autocomplete="off">
@@ -440,7 +446,7 @@
 <div id="viewMap" class="view">
 <header>
   <div class="group">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button>
     <select id="partSelect" title="חלק בשולחן ערוך"></select>
     <button id="btnPrevSet" title="הסימן הקודם">→</button>
     <select id="setSelect" title="סימן (✓ = יש בו שיוך)"></select>
@@ -492,6 +498,7 @@
 </main>
 </div>
 <svg id="linkLine" aria-hidden="true"><g id="llGrey"></g><path id="llPath"/><circle id="llA" r="6"/><circle id="llB" r="6"/></svg>
+<dialog id="syncDlg"><div id="syncBody"></div></dialog>
 <div id="status"></div>
 <div id="typeahead"></div>
 
@@ -793,7 +800,7 @@ async function saveNow() {
   if (!curKey || !state || !dirty) return;
   const key = curKey, rec = mappingFromState();
   dirty = false;
-  try { await (saving = mapPut(key, rec)); markSaved(key); }
+  try { await (saving = mapPut(key, rec)); markSaved(key); syncMark("map:" + key); }
   catch (e) { console.error(e); dirty = true; status("שגיאה בשמירה במכשיר: " + e.message, 8000); }
   saving = null; updateSaveState();
 }
@@ -801,7 +808,8 @@ async function flushSave() { if (saveTimer || dirty) await saveNow(); else if (s
 function updateSaveState() {
   const el = $("#saveState");
   if (!state) { el.textContent = ""; return; }
-  el.textContent = dirty ? "● שומר…" : "✓ נשמר במכשיר"; el.classList.toggle("dirty", dirty);
+  const out = typeof syncOut === "function" && syncKey() ? Object.keys(syncOut()).length : -1;
+  el.textContent = dirty ? "● שומר…" : "✓ נשמר במכשיר" + (out < 0 ? "" : out ? " · ☁ ממתין לשליחה" : " · ☁ ובשרת"); el.classList.toggle("dirty", dirty);
 }
 function download(name, content, type = "text/plain;charset=utf-8") {
   const a = document.createElement("a");
@@ -856,7 +864,7 @@ async function importFiles(fileList) {
     if (!sets[m.set]) { unknown++; continue; }
     const cur = await mapGet(m.set);
     if (cur && (cur.savedAt || "") >= (m.savedAt || "")) { older++; continue; }
-    await mapPut(m.set, m); markSaved(m.set); added++;
+    await mapPut(m.set, m); markSaved(m.set); syncMark("map:" + m.set); added++;
     if (m.set === curKey) reloadCur = true;
   }
   if (reloadCur) await selectSet(curKey);
@@ -2067,6 +2075,221 @@ for (const b of document.querySelectorAll(".refreshBtn")) b.onclick = sapRefresh
 })();
 appVersion().then(v => { if (v) for (const b of document.querySelectorAll(".refreshBtn")) b.title += " · גרסה נוכחית: " + v.slice(0, 6); });
 
+/* ============================== sync with the server (Oracle) ==============================
+   Everything is kept on the device and works with no internet. With the sync key, the app also
+   sends what changed here to the server and fetches what changed on other devices:
+     "map:<siman>"  the mappings      "shinun"  memorization progress      "settings"  preferences
+   Changes wait in an outbox (localStorage) until there is a connection. The newer copy wins;
+   memorization progress is merged (each mishnah keeps its latest practice). */
+const SYNC_HOME = "https://torah.129-159-137-169.sslip.io";
+const SYNC_API = /(^|\.)sslip\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "/api" : SYNC_HOME + "/api";
+const SYNC_SETTINGS = ["theme", "textScale", "track", "studyShow", "spanMapped", "exTopic", "exSession"];
+let syncApplying = false, syncRunning = null, syncAgain = false, syncTimer = null, syncSeq = 0;
+const syncInfo = { state: "off", at: LS.get("syncAt") || 0, err: "" };
+const syncKey = () => LS.get("syncKey") || "";
+const syncOut = () => LS.get("syncOut") || {};
+function syncMark(k) {
+  const o = syncOut(); o[k] = ++syncSeq + Date.now(); LS.set("syncOut", o);
+  syncUI();
+  if (syncKey()) { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 2000); }
+}
+window.sapSyncMark = syncMark;
+// preferences: any change of a synced setting is remembered with its time
+{
+  const lsSet = LS.set.bind(LS);
+  LS.set = (k, v) => { lsSet(k, v); if (SYNC_SETTINGS.includes(k) && !syncApplying) { lsSet("settingsT", Date.now()); syncMark("settings"); } };
+}
+
+/* --- the memorization screen's progress (its own IndexedDB "shinun", or the live copy when it is open) --- */
+const shinunFrameApi = () => { try { return $("#shinunFrame")?.contentWindow?.sapShinun || null; } catch { return null; } };
+function shinunDb() {
+  return shinunDb.p ||= new Promise((res, rej) => {
+    const r = indexedDB.open("shinun", 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("books"); r.result.createObjectStore("kv"); };
+    r.onsuccess = () => res(r.result); r.onerror = () => { shinunDb.p = null; rej(r.error); };
+  });
+}
+async function shinunKv(mode, fn) {
+  const db = await shinunDb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("kv", mode), r = fn(tx.objectStore("kv"));
+    tx.oncomplete = () => res(r?.result); tx.onerror = () => rej(tx.error);
+  });
+}
+async function shinunGet() { const f = shinunFrameApi(); return f ? f.get() : (await shinunKv("readonly", st => st.get("state"))) || null; }
+async function shinunSet(s) { const f = shinunFrameApi(); if (f) f.set(s); else await shinunKv("readwrite", st => st.put(s, "state")); }
+function mergeShinun(a, b) {
+  if (!a) return b; if (!b) return a;
+  const newer = (b.mt || 0) > (a.mt || 0) ? b : a, older = newer === a ? b : a;
+  const out = JSON.parse(JSON.stringify(newer));
+  out.units = Object.assign({}, older.units);
+  for (const [k, u] of Object.entries(newer.units || {})) { const o = out.units[k]; if (!o || (u.t || 0) >= (o.t || 0)) out.units[k] = u; }
+  out.xp = Math.max(a.xp || 0, b.xp || 0);
+  out.ach = Object.assign({}, older.ach);
+  for (const [k, v] of Object.entries(newer.ach || {})) out.ach[k] = out.ach[k] ? Math.min(out.ach[k], v) : v;
+  const sa = a.streak || { count: 0, last: -1 }, sb = b.streak || { count: 0, last: -1 };
+  out.streak = sb.last > sa.last || (sb.last === sa.last && sb.count > sa.count) ? sb : sa;
+  const da = a.daily || { day: -1, xp: 0 }, db = b.daily || { day: -1, xp: 0 };
+  out.daily = da.day === db.day ? { day: da.day, xp: Math.max(da.xp, db.xp) } : db.day > da.day ? db : da;
+  out.recent = [...new Set([...(newer.recent || []), ...(older.recent || [])])].slice(0, 12);
+  out.mt = Math.max(a.mt || 0, b.mt || 0);
+  return out;
+}
+
+/* --- reading what to send, and taking in what came --- */
+async function syncLocal(k) {
+  if (k.startsWith("map:")) { const r = await mapGet(k.slice(4)); return r ? { t: Date.parse(r.savedAt) || 1, v: r } : null; }
+  if (k === "shinun") { const s = await shinunGet(); return s ? { t: s.mt || 1, v: s } : null; }
+  if (k === "settings") { const v = {}; for (const s of SYNC_SETTINGS) { const x = LS.get(s); if (x != null) v[s] = x; } return { t: LS.get("settingsT") || 1, v }; }
+  return null;
+}
+async function syncApply(d) {
+  if (d.k.startsWith("map:")) {
+    const key = d.k.slice(4);
+    if (key === curKey) await flushSave();
+    const cur = await mapGet(key), ct = cur ? Date.parse(cur.savedAt) || 1 : 0;
+    if (d.t > ct) {
+      await mapPut(key, d.v); markSaved(key);
+      if (key === curKey && document.body.dataset.view === "map") await selectSet(curKey);
+      return 1;
+    }
+    if (ct > d.t) syncMark(d.k);
+    return 0;
+  }
+  if (d.k === "shinun") {
+    const cur = await shinunGet(), merged = mergeShinun(cur, d.v);
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    if (!same(merged, cur)) await shinunSet(merged);
+    if (!same(merged, d.v)) { merged.mt = Date.now(); await shinunSet(merged); syncMark("shinun"); }
+    return same(merged, cur) ? 0 : 1;
+  }
+  if (d.k === "settings") {
+    const lt = LS.get("settingsT") || 0;
+    if (d.t > lt) {
+      syncApplying = true;
+      try {
+        for (const [s, x] of Object.entries(d.v || {})) if (SYNC_SETTINGS.includes(s)) LS.set(s, x);
+        LS.set("settingsT", d.t);
+      } finally { syncApplying = false; }
+      if (d.v.theme && d.v.theme !== theme) { theme = d.v.theme; applyTheme(theme); }
+      if (d.v.textScale && d.v.textScale !== textScale) { syncApplying = true; try { applyTextScale(d.v.textScale); } finally { syncApplying = false; } }
+      return 1;
+    }
+    if (lt > d.t) syncMark("settings");
+    return 0;
+  }
+  return 0;
+}
+
+/* --- one round: fetch what changed elsewhere, then send what changed here --- */
+async function syncFetch(path, opts = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch(SYNC_API + path, { ...opts, signal: ctl.signal, cache: "no-store", headers: { Authorization: "Bearer " + syncKey(), ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+    if (r.status === 401) throw Object.assign(new Error("מפתח הסנכרון שגוי"), { auth: true });
+    if (!r.ok) throw new Error("השרת החזיר שגיאה " + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function syncRound() {
+  let changed = 0;
+  // 1. fetch
+  for (let more = true; more;) {
+    const j = await syncFetch("/changes?since=" + (LS.get("syncRev") || 0));
+    for (const d of j.docs) changed += await syncApply(d);
+    LS.set("syncRev", j.rev); more = j.more;
+  }
+  // 2. send (in batches of up to ~4 MB)
+  const out = syncOut(), keys = Object.keys(out);
+  for (let i = 0; i < keys.length;) {
+    const batch = [], seen = {}; let bytes = 0;
+    for (; i < keys.length && (bytes < 4e6 || !batch.length); i++) {
+      const k = keys[i], loc = await syncLocal(k); seen[k] = out[k];
+      if (!loc) continue;
+      batch.push({ k, t: loc.t, v: loc.v }); bytes += JSON.stringify(loc.v).length;
+    }
+    const j = batch.length ? await syncFetch("/push", { method: "POST", body: JSON.stringify({ docs: batch }) }) : { accepted: [], newer: [] };
+    for (const d of j.newer) changed += await syncApply(d);
+    const now = syncOut();
+    for (const k of Object.keys(seen)) if (now[k] === seen[k] && !j.newer.some(d => d.k === k)) delete now[k];
+    LS.set("syncOut", now);
+  }
+  return changed;
+}
+async function syncNow() {
+  if (!syncKey()) { syncInfo.state = "off"; return syncUI(); }
+  if (!navigator.onLine) { syncInfo.state = "offline"; return syncUI(); }
+  if (syncRunning) { syncAgain = true; return syncRunning; }
+  syncInfo.state = "busy"; syncUI();
+  syncRunning = (async () => {
+    try {
+      do { syncAgain = false; await syncRound(); } while (syncAgain);
+      syncInfo.state = "ok"; syncInfo.err = ""; syncInfo.at = Date.now(); LS.set("syncAt", syncInfo.at);
+      if (shinunFrameApi()?.refresh) shinunFrameApi().refresh();
+      if (savedKeys.size && document.body.dataset.view === "span") renderSpan();
+    } catch (e) {
+      // no connection to the server (or no answer): not an error – the changes wait and go out later
+      const net = e.name === "AbortError" || e instanceof TypeError;
+      syncInfo.state = e.auth ? "badkey" : net ? "offline" : "error"; syncInfo.err = net ? "אין חיבור לשרת" : e.message;
+    } finally { syncRunning = null; syncUI(); }
+  })();
+  return syncRunning;
+}
+// connect this device: everything already here is sent once (the newer copy wins on the server)
+async function syncConnect(key) {
+  LS.set("syncKey", key.trim()); LS.set("syncRev", 0);
+  const o = syncOut();
+  for (const k of await mapKeys()) o["map:" + k] = Date.now();
+  if (await shinunGet()) o.shinun = Date.now();
+  o.settings = Date.now();
+  LS.set("syncOut", o);
+  await syncNow();
+}
+
+/* --- the ☁ button and its window --- */
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "עכשיו" : m < 60 ? `לפני ${m} דק'` : m < 1440 ? `לפני ${Math.round(m / 60)} שע'` : new Date(t).toLocaleDateString("he-IL"); };
+function syncUI() {
+  const n = Object.keys(syncOut()).length, s = syncInfo.state;
+  const [ic, tip] = !syncKey() ? ["☁", "סנכרון עם השרת: לא מחובר (לחיצה לחיבור)"]
+    : s === "busy" ? ["☁…", "מסנכרן…"]
+    : s === "badkey" ? ["☁✕", "מפתח הסנכרון שגוי"]
+    : s === "error" ? ["☁!", "הסנכרון נכשל: " + syncInfo.err + (n ? ` · ${n} שינויים ממתינים` : "")]
+    : n ? ["☁↑", `${n} שינויים ממתינים לשליחה` + (s === "offline" || !navigator.onLine ? " (אין חיבור – יישלחו כשיחזור)" : "")]
+    : ["☁✓", "מסונכרן " + (syncInfo.at ? ago(syncInfo.at) : "")];
+  for (const b of document.querySelectorAll(".syncBtn")) { b.textContent = ic; b.title = tip; b.classList.toggle("warn", /✕|!/.test(ic)); }
+  if ($("#syncDlg")?.open) renderSyncDlg();
+  updateSaveState?.();
+}
+function renderSyncDlg() {
+  const key = syncKey(), n = Object.keys(syncOut()).length, s = syncInfo.state;
+  const moved = location.hostname === "michael4451.github.io";
+  $("#syncBody").innerHTML = `<h2>☁ סנכרון עם השרת</h2>
+    <p class="note2">הכול נשמר במכשיר ועובד גם בלי אינטרנט. כשיש חיבור, השיוכים, ההתקדמות בשינון וההגדרות נשמרים גם בשרת, ומגיעים לכל מכשיר שמחובר עם אותו מפתח.</p>
+    ${key ? `<p><b>${s === "ok" && !n ? "✓ מסונכרן" : s === "busy" ? "מסנכרן…" : s === "badkey" ? "✕ המפתח לא מתאים לשרת" : s === "error" ? "! הסנכרון נכשל: " + esc(syncInfo.err) : s === "offline" ? "אין חיבור לאינטרנט – ישלח כשיחזור" : "ממתין"}</b>
+      ${n ? `<br>${n} שינויים ממתינים לשליחה` : ""}${syncInfo.at ? `<br><span class="note2">סנכרון אחרון: ${ago(syncInfo.at)}</span>` : ""}</p>
+      <div class="dlg-btns"><button id="syncGo">סנכרן עכשיו</button><button id="syncOff">נתק את המכשיר הזה</button><form method="dialog"><button>סגור</button></form></div>`
+    : `<p>מפתח הסנכרון:</p><input id="syncKeyIn" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx-xxxx" style="width:100%;font-size:17px;padding:8px">
+      <div class="dlg-btns"><button id="syncSet">חבר</button><form method="dialog"><button>סגור</button></form></div>`}
+    ${moved ? `<p class="note2" style="margin-top:14px">האפליקציה עוברת לכתובת <a href="${SYNC_HOME}/" target="_blank" rel="noopener">${SYNC_HOME.slice(8)}</a>. חבר כאן את המפתח, חכה ל-✓ מסונכרן, ואז פתח את הכתובת החדשה וחבר שם את אותו מפתח – הכול יעבור לשם.</p>` : ""}`;
+  $("#syncGo")?.addEventListener("click", () => syncNow());
+  $("#syncOff")?.addEventListener("click", () => { if (confirm("לנתק את המכשיר הזה מהסנכרון? הנתונים נשארים במכשיר.")) { LS.set("syncKey", ""); LS.set("syncOut", {}); syncInfo.state = "off"; syncUI(); } });
+  $("#syncSet")?.addEventListener("click", () => { const v = $("#syncKeyIn").value.trim(); if (v) syncConnect(v); });
+}
+for (const b of document.querySelectorAll(".syncBtn")) b.onclick = e => { e.currentTarget.blur(); renderSyncDlg(); $("#syncDlg").showModal(); };
+// a link of the form …/#sync=<key> connects this device
+function syncLink() {
+  const m = /[#&]sync=([\w-]+)/.exec(location.hash);
+  if (m) { history.replaceState(null, "", location.pathname + location.search); syncConnect(m[1]).then(() => { renderSyncDlg(); if (!$("#syncDlg").open) $("#syncDlg").showModal(); }); }
+}
+syncLink();
+window.addEventListener("hashchange", syncLink);
+window.addEventListener("online", () => syncNow());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); });
+setInterval(() => { if (document.visibilityState === "visible") syncNow(); }, 60000);
+setInterval(syncUI, 60000);
+syncUI();
+$("#movedNote").hidden = location.hostname !== "michael4451.github.io";
+
 (async () => {
   renderTabs();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
@@ -2089,6 +2312,7 @@ appVersion().then(v => { if (v) for (const b of document.querySelectorAll(".refr
   const first = sets[last] ? last : sets["P-1_S-1"] ? "P-1_S-1" : Object.keys(sets)[0];
   await selectSet(first);
   go(document.body.dataset.view || "home");
+  syncNow();
   loadExams().catch(() => {});      // keeps the questions on the device for use with no internet
   pruneOldData().catch(() => {});
   updateMenu().catch(() => {});

@@ -3,7 +3,7 @@
    - The texts are kept in the "tb-data" cache. Their file names change whenever their content changes,
      so a stored copy is always correct. The page fills this cache (each siman opened, or "download all").
    VERSION is set by build-web.js. */
-const VERSION = "051d65b01f87";
+const VERSION = "2e1dafd354f4";
 const APP_CACHE = "tb-app-" + VERSION;
 const DATA_CACHE = "tb-data";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./data/index.json",
@@ -33,6 +33,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   const p = url.pathname;
+  if (p.includes("/api/")) return;          // the sync server: always the network, never stored
 
   // texts and exam questions: stored copy first (their names change with their content)
   if (/\/data\/(P-\d+\/|exams\.)/.test(p)) {

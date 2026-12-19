@@ -104,8 +104,20 @@ let S = DEFAULT_STATE();
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => DB.put('kv', 'state', S).catch(console.error), 300);
+  S.mt = Date.now();
+  saveTimer = setTimeout(() => DB.put('kv', 'state', S).then(() => { const p = sap(); if (p && p.sapSyncMark) p.sapSyncMark('shinun'); }).catch(console.error), 300);
 }
+/* SAP syncs the progress with the server; these let it read and replace the live copy */
+window.sapShinun = {
+  get: () => JSON.parse(JSON.stringify(S)),
+  set: (s) => {
+    const d = DEFAULT_STATE(), c = JSON.parse(JSON.stringify(s));
+    S = Object.assign(d, c); S.settings = Object.assign(d.settings, c.settings || {});
+    clearTimeout(saveTimer); DB.put('kv', 'state', S).catch(console.error);
+  },
+  // after a sync: redraw, unless a practice is open (not to disturb typing)
+  refresh: () => { if (!/^#\/u\//.test(location.hash)) route(); else if (typeof renderTop === 'function') renderTop(); },
+};
 async function loadState() {
   const st = await DB.get('kv', 'state').catch(() => null);
   if (st) {
