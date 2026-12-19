@@ -211,6 +211,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--gold); }
 /* Mishnah rows (structure from Wikisource "משנה מנוקדת") */
 .text-view .ln { text-align: right; padding-inline-start: calc(var(--ind, 0) * 1.6em); }
 .text-view .ln + .ln { margin-top: .05em; }
+.text-view .ln.gap { margin-top: .7em; }
 .text-view .hdr + .ln { margin-top: 0; }
 
 /* Learn mode cover: a dark rectangle the finger drags up and down over the text */

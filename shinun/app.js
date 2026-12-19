@@ -282,11 +282,18 @@ function cleanText(html) {
 }
 /** Build display tokens + grading words for a unit's source text */
 function buildSource(html) {
-  let header, body;
+  let header, body, segStarts = null;
   if (Array.isArray(html)) {
     const parts = html.map(cleanText);
     header = parts[0] ? parts[0].header : '';
     body = parts.map((p) => p.body).join(' ');
+    // token index where each segment starts; big: the segment opens a section (bold מתני׳ / גמ׳ / new topic)
+    segStarts = []; let at = 0;
+    parts.forEach((p, i) => {
+      const n = p.body.replace(/־/g, '־ ').split(/\s+/).filter(Boolean).length;
+      if (n) segStarts.push({ at, big: /^\s*<big>/i.test(String(html[i] || '')) });
+      at += n;
+    });
   } else ({ header, body } = cleanText(html));
   const rawTokens = body.replace(/־/g, '־ ').split(/\s+/).filter(Boolean);
   const disp = []; const words = [];
@@ -301,7 +308,7 @@ function buildSource(html) {
     }
     disp.push(d);
   }
-  return { header, disp, words };
+  return { header, disp, words, segStarts };
 }
 /* ---------------- mishnah rows (line structure from Wikisource "משנה מנוקדת") ----------------
  * The words stay Sefaria's (grading is unchanged). Wikisource's vocalized chapter page
@@ -404,6 +411,13 @@ function applyRows(src, lines) {
   });
   src.rowsFrom = 'ws';
 }
+/** Gemara rows: each Sefaria segment (a question, an answer, a statement) is a row; a new section gets space above it */
+function gemaraRows(src) {
+  src.disp.forEach((d) => { delete d.row; delete d.gap; });
+  if (!src.segStarts || !src.disp.length) return applyRows(src, null);
+  src.segStarts.forEach(({ at, big }, i) => { const d = src.disp[at]; if (!d) return; d.row = 0; if (big && i > 0) d.gap = true; });
+  src.rowsFrom = 'seg';
+}
 /** Wrap token html into rows when the source has them and rows are on */
 function rowsHtml(src, parts) {
   if (!S.settings.rows || !src.disp.some((d) => d.row !== undefined)) return parts.join(' ');
@@ -411,7 +425,7 @@ function rowsHtml(src, parts) {
   src.disp.forEach((d, i) => {
     if (d.row !== undefined || cur === null) {
       if (cur !== null) out += cur.join(' ') + '</div>';
-      out += `<div class="ln" style="--ind:${d.row || 0}">`;
+      out += `<div class="ln${d.gap ? ' gap' : ''}" style="--ind:${d.row || 0}">`;
       cur = [];
     }
     if (parts[i]) cur.push(parts[i]);
@@ -420,6 +434,7 @@ function rowsHtml(src, parts) {
 }
 /** Give a mishnah practice source its rows: cached Wikisource layout now, otherwise punctuation rows and fetch in the background */
 async function attachRows(p) {
+  if (p.corpus === 'gemara') { gemaraRows(p.src); return; }
   if (p.corpus !== 'mishnah') return;
   const rec = await cachedRows(p.bi, p.ci);
   if (rec) { applyRows(p.src, rec.secs[p.si] || null); return; }
@@ -788,7 +803,7 @@ function renderPractice() {
     <div class="toolbar">
       ${'speechSynthesis' in window ? '<button class="btn" id="ttsBtn">🔊 השמע</button>' : ''}
       <button class="btn ghost small" id="nikBtn">${S.settings.nikud ? 'הסתר ניקוד' : 'הצג ניקוד'}</button>
-      ${P.corpus === 'mishnah' ? `<button class="btn ghost small" id="rowsBtn" title="${P.src.rowsFrom === 'ws' ? 'חלוקה לשורות לפי &quot;משנה מנוקדת&quot; בוויקיטקסט' : 'חלוקה לשורות לפי סימני הפיסוק'}">${S.settings.rows ? '¶ טקסט רציף' : '☰ שורות'}</button>` : ''}
+      ${P.corpus !== 'sa' ? `<button class="btn ghost small" id="rowsBtn" title="${P.src.rowsFrom === 'ws' ? 'חלוקה לשורות לפי &quot;משנה מנוקדת&quot; בוויקיטקסט' : P.src.rowsFrom === 'seg' ? 'שורה לכל קטע (שאלה, תשובה, מימרא) לפי ספריא' : 'חלוקה לשורות לפי סימני הפיסוק'}">${S.settings.rows ? '¶ טקסט רציף' : '☰ שורות'}</button>` : ''}
       <button class="btn ghost small" id="fsMinus">א-</button><button class="btn ghost small" id="fsPlus">א+</button>
       <button class="btn small ${cov ? '' : 'ghost'} coverToggle" id="coverBtn" aria-pressed="${cov}" title="מלבן כהה שמכסה את הטקסט – גוררים אותו עם האצבע">⬛ ${cov ? 'הסר כיסוי' : 'כיסוי'}</button>
       <span style="flex:1"></span>
