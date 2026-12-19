@@ -279,7 +279,6 @@
   .syncBtn.warn { color: #c0392b; border-color: #c0392b; }
   #syncDlg { width: min(520px, 92vw); }
   #syncDlg h2 { margin: 0 0 6px; font-size: 20px; }
-  .moved-note { background: var(--target-soft, #fff3c4); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
   .home-top { display: flex; gap: 8px; }
   .home-top { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; z-index: 5; }
   #viewHome { position: relative; }
@@ -366,7 +365,6 @@
 <script>document.body.dataset.view = (() => { try { return JSON.parse(localStorage.getItem("tbweb:view")) || "home"; } catch { return "home"; } })();</script>
 <div id="viewHome" class="view"><div class="home-top"><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button></div><div class="vscroll"><div class="home-wrap">
   <h1>לימוד לבחינות הרבנות</h1>
-  <div class="moved-note" id="movedNote" hidden>האפליקציה עוברת לכתובת חדשה: <a href="https://torah.129-159-137-169.sslip.io/">torah.129-159-137-169.sslip.io</a>. כדי להעביר את השיוכים וההתקדמות לשם: לחץ על ☁ למעלה, חבר את מפתח הסנכרון וחכה ל-✓.</div>
   <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · לימוד ושיוך הטור והבית יוסף לשולחן ערוך · שינון בעל פה</p>
   <div class="home-cards">
     <button class="hcard" data-go="topics"><span class="ic">📚</span><b>חומר הבחינות</b><span>לכל נושא: אילו סימנים צריך לדעת, ובאילו מפרשים</span></button>
@@ -2262,15 +2260,13 @@ function syncUI() {
 }
 function renderSyncDlg() {
   const key = syncKey(), n = Object.keys(syncOut()).length, s = syncInfo.state;
-  const moved = location.hostname === "michael4451.github.io";
   $("#syncBody").innerHTML = `<h2>☁ סנכרון עם השרת</h2>
     <p class="note2">הכול נשמר במכשיר ועובד גם בלי אינטרנט. כשיש חיבור, השיוכים, ההתקדמות בשינון וההגדרות נשמרים גם בשרת, ומגיעים לכל מכשיר שמחובר עם אותו מפתח.</p>
     ${key ? `<p><b>${s === "ok" && !n ? "✓ מסונכרן" : s === "busy" ? "מסנכרן…" : s === "badkey" ? "✕ המפתח לא מתאים לשרת" : s === "error" ? "! הסנכרון נכשל: " + esc(syncInfo.err) : s === "offline" ? "אין חיבור לאינטרנט – ישלח כשיחזור" : "ממתין"}</b>
       ${n ? `<br>${n} שינויים ממתינים לשליחה` : ""}${syncInfo.at ? `<br><span class="note2">סנכרון אחרון: ${ago(syncInfo.at)}</span>` : ""}</p>
       <div class="dlg-btns"><button id="syncGo">סנכרן עכשיו</button><button id="syncOff">נתק את המכשיר הזה</button><form method="dialog"><button>סגור</button></form></div>`
     : `<p>מפתח הסנכרון:</p><input id="syncKeyIn" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx-xxxx" style="width:100%;font-size:17px;padding:8px">
-      <div class="dlg-btns"><button id="syncSet">חבר</button><form method="dialog"><button>סגור</button></form></div>`}
-    ${moved ? `<p class="note2" style="margin-top:14px">האפליקציה עוברת לכתובת <a href="${SYNC_HOME}/" target="_blank" rel="noopener">${SYNC_HOME.slice(8)}</a>. חבר כאן את המפתח, חכה ל-✓ מסונכרן, ואז פתח את הכתובת החדשה וחבר שם את אותו מפתח – הכול יעבור לשם.</p>` : ""}`;
+      <div class="dlg-btns"><button id="syncSet">חבר</button><form method="dialog"><button>סגור</button></form></div>`}`;
   $("#syncGo")?.addEventListener("click", () => syncNow());
   $("#syncOff")?.addEventListener("click", () => { if (confirm("לנתק את המכשיר הזה מהסנכרון? הנתונים נשארים במכשיר.")) { LS.set("syncKey", ""); LS.set("syncOut", {}); syncInfo.state = "off"; syncUI(); } });
   $("#syncSet")?.addEventListener("click", () => { const v = $("#syncKeyIn").value.trim(); if (v) syncConnect(v); });
@@ -2288,7 +2284,6 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(() => { if (document.visibilityState === "visible") syncNow(); }, 60000);
 setInterval(syncUI, 60000);
 syncUI();
-$("#movedNote").hidden = location.hostname !== "michael4451.github.io";
 
 (async () => {
   renderTabs();
