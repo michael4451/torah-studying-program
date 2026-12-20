@@ -241,6 +241,7 @@
   #gspanInfo .note2 { margin: 0; }
   #spanInfo .note2 { margin: 0; }
   /* "show mappings": the simanim mapped on this device in green, the rest of the material faded */
+  .spSwitch button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
   #spanMapBtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
   #viewSpan.mapped .sp-seg:not(.sp-map) { opacity: .32; }
   .sp-seg.sp-map { background: var(--ok); top: 1px; bottom: 1px; z-index: 1; }
@@ -380,8 +381,7 @@
   <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · לימוד ושיוך הטור והבית יוסף לשולחן ערוך · שינון בעל פה</p>
   <div class="home-cards">
     <button class="hcard" data-go="topics"><span class="ic">📚</span><b>חומר הבחינות</b><span>לכל נושא: אילו סימנים צריך לדעת, ובאילו מפרשים</span></button>
-    <button class="hcard" data-go="span"><span class="ic">🗺️</span><b>פריסת החומר בשולחן ערוך</b><span id="homeSpanInfo">איפה נמצא חומר הבחינות לאורך כל ארבעת חלקי השולחן ערוך – לפי מסלול</span></button>
-    <button class="hcard" data-go="gspan"><span class="ic">🗞️</span><b>פריסת החומר בגמרא</b><span>אילו מסכתות ודפים בש"ס שייכים לכל נושא – לפי מסלול</span></button>
+    <button class="hcard" data-go="span"><span class="ic">🗺️</span><b>פריסת החומר</b><span id="homeSpanInfo">איפה נמצא חומר הבחינות לאורך ארבעת חלקי השולחן ערוך ולאורך הש"ס – לפי מסלול</span></button>
     <button class="hcard" data-go="exams"><span class="ic">📝</span><b>שאלות מבחינות</b><span id="homeExamsInfo">שאלות מבחינות הרבנות הקודמות, לפי נושא ומועד</span></button>
     <button class="hcard" data-go="study"><span class="ic">📖</span><b>לימוד לפי סימן</b><span>שולחן ערוך סעיף אחר סעיף, ולכל סעיף הטור, הבית יוסף והמפרשים שלו – לפי השיוכים</span></button>
     <button class="hcard" data-go="map"><span class="ic">🔗</span><b>שיוך טור ובית יוסף</b><span id="homeMapInfo">שיוך מקטעי הטור והבית יוסף לסעיפי השולחן ערוך</span></button>
@@ -394,7 +394,7 @@
 
 <div id="viewSpan" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>פריסת החומר בשולחן ערוך</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>פריסת החומר</h1><span class="group spSwitch" title="פריסה בשולחן ערוך או בגמרא"><button data-go="span" aria-pressed="true">⚖️ שולחן ערוך</button><button data-go="gspan" aria-pressed="false">📚 גמרא</button></span>
     <label>מסלול: <select id="spanTrack"></select></label>
     <button id="spanMapBtn" aria-pressed="false" title="מסמן בירוק את הסימנים ששויכו במכשיר הזה">🔗 הצג שיוכים</button>
     <span class="sp"></span>
@@ -412,10 +412,10 @@
 
 <div id="viewGspan" class="view">
   <div class="vbar">
-    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה">◐</button><h1>פריסת החומר בגמרא</h1>
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה">◐</button><h1>פריסת החומר</h1><span class="group spSwitch" title="פריסה בשולחן ערוך או בגמרא"><button data-go="span" aria-pressed="false">⚖️ שולחן ערוך</button><button data-go="gspan" aria-pressed="true">📚 גמרא</button></span>
     <label>מסלול: <select id="gspanTrack"></select></label>
     <span class="sp"></span>
-    <button data-go="span" title="אותו תרשים לשולחן ערוך">🗺️ בשולחן ערוך</button>
+    <button data-go="topics" title="רשימת הנושאים והסימנים">📚 חומר הבחינות</button>
   </div>
   <div id="gspanInfo"><span class="note2">לחיצה (או ריחוף) על פס מראה איזו מסכת ודף זה ואיזה נושא.</span></div>
   <div class="vscroll"><div class="vwrap">
