@@ -3,7 +3,7 @@
    - The texts are kept in the "tb-data" cache. Their file names change whenever their content changes,
      so a stored copy is always correct. The page fills this cache (each siman opened, or "download all").
    VERSION is set by build-web.js. */
-const VERSION = "309b34a58806";
+const VERSION = "7d482a093de8";
 const APP_CACHE = "tb-app-" + VERSION;
 const DATA_CACHE = "tb-data";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./data/index.json",
@@ -54,7 +54,11 @@ self.addEventListener("fetch", e => {
     const key = req.mode === "navigate" ? new URL(p.endsWith("/") ? p + "index.html" : p, location.origin).href : req;
     try {
       const r = await fetchWithin(req, 4000);
-      if (r.ok) c.put(key, r.clone());
+      if (r.ok) {
+        // store it again only if it changed (same ETag / date = the copy we already have)
+        const old = await c.match(key, { ignoreSearch: true }), tag = x => x && (x.headers.get("etag") || x.headers.get("last-modified"));
+        if (!old || !tag(r) || tag(old) !== tag(r)) await c.put(key, r.clone());
+      }
       return r;
     } catch {
       const hit = await c.match(key, { ignoreSearch: true });

@@ -1121,7 +1121,13 @@ function selectSeifByNumber(n) {
 function selectTarget(id, { scroll = true } = {}) {
   target = id;
   if (!target && filterVal === "target") filterVal = "all";
-  buildFilter(); renderAll();
+  buildFilter();
+  if (filterVal === "target") renderAll();   // the list itself depends on the selected part
+  else {   // only the "linked" marks change – no need to rebuild every card
+    const segs = getSegs();
+    for (const el of document.querySelectorAll("#segList .seg")) { const g = segs[+el.dataset.i]; el.classList.toggle("linked", !!(g && target && g.targets.includes(target))); }
+    updateSA(); drawLink();
+  }
   if (scroll && id) scrollToPiece(id);
 }
 function scrollToPiece(id) {
@@ -1326,8 +1332,16 @@ function renderCard(i) {
   const el = document.querySelector(`.seg[data-i="${i}"]`); if (!el) return;
   const segs = getSegs(); el.outerHTML = cardHtml(segs[i], segs);
 }
-// the "כללי / פתיחה" card is shown only if something is linked to it (or it is selected)
-const usedGeneral = () => (target && nOf(target) === 0) || ["TR", "BY"].some(k => state[k] && getSegsFor(k).some(g => g.targets.some(id => nOf(id) === 0)));
+// the "כללי / פתיחה" card is shown only if something is linked to it (or it is selected).
+// Every edit replaces state.TR / state.BY (mutate clones the state), so the answer is kept until they change.
+let genMemo = null;
+const linkedGeneral = () => {
+  if (!genMemo || genMemo.TR !== state.TR || genMemo.BY !== state.BY)
+    genMemo = { TR: state.TR, BY: state.BY, v: ["TR", "BY"].some(k => state[k] && getSegsFor(k).some(g => g.targets.some(id => nOf(id) === 0))) };
+  return genMemo.v;
+};
+const usedGeneral = () => (target && nOf(target) === 0) || linkedGeneral();
+let saDrawn = null;   // what the counts and linked lists on the SA side were last drawn from
 function renderSA() {
   if (!state) return;
   const pane = $("#saPane"), top = pane.scrollTop;
@@ -1349,6 +1363,13 @@ function renderSA() {
 function updateSA() {
   if (!state) return;
   if (usedGeneral() !== !!document.querySelector('#saList .seif[data-n="0"]')) return renderSA();
+  const showA = $("#chkAssigned").checked, list0 = $("#saList").firstElementChild;
+  if (saDrawn && saDrawn.TR === state.TR && saDrawn.BY === state.BY && saDrawn.showA === showA && saDrawn.list0 === list0) {
+    // the links are unchanged since the last drawing: only the selection marks
+    for (const el of document.querySelectorAll(".piece")) el.classList.toggle("is-target", target === el.dataset.id);
+    return updateLinkBar();
+  }
+  saDrawn = { TR: state.TR, BY: state.BY, showA, list0 };
   const counts = {}, lists = {};
   for (const k of ["TR", "BY"]) if (state[k]) for (const g of getSegsFor(k)) {
     for (const n of new Set(g.targets.map(nOf))) ((counts[n] ||= {})[k] = (counts[n][k] || 0) + 1);
@@ -1358,7 +1379,6 @@ function updateSA() {
     const c = counts[+el.dataset.counts] || {};
     el.innerHTML = ["TR", "BY"].filter(k => state[k]).map(k => `${DOC_SHORT[k]}: <b>${c[k] || 0}</b>`).join(" · ");
   }
-  const showA = $("#chkAssigned").checked;
   for (const el of document.querySelectorAll("[data-alist]")) {
     const items = showA ? (lists[el.dataset.alist] || []) : [];
     items.sort((a, b) => (a.k === b.k ? a.g.i - b.g.i : a.k === "TR" ? -1 : 1));
@@ -1685,10 +1705,10 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-go]"
 
 function renderHome() {
   if (curKey && sets[curKey]) $("#homeMapInfo").textContent = `ממשיך מ${sets[curKey].label} · ${savedKeys.size} סימנים שויכו`;
-  loadExams().then(ex => {
-    const ses = [...new Set(ex.map(e => e.s))];
-    $("#homeExamsInfo").textContent = `${ex.reduce((a, e) => a + e.nq, 0).toLocaleString("he-IL")} שאלות מ-${ses.length} מועדים (${ses[0]} – ${ses[ses.length - 1]}), לפי נושא ומועד`;
-  }).catch(() => {});
+  const showEx = (nq, nSes, first, last) => { $("#homeExamsInfo").textContent = `${nq.toLocaleString("he-IL")} שאלות מ-${nSes} מועדים (${first} – ${last}), לפי נושא ומועד`; };
+  const xi = INDEX?.examsInfo;   // counts written by build-web.js – no need to load every question at startup
+  if (xi) showEx(xi.nq, xi.nSes, xi.first, xi.last);
+  else loadExams().then(ex => { const ses = [...new Set(ex.map(e => e.s))]; showEx(ex.reduce((a, e) => a + e.nq, 0), ses.length, ses[0], ses[ses.length - 1]); }).catch(() => {});
 }
 
 /* ---- exam material by topic ---- */
@@ -1747,8 +1767,10 @@ function spState(tk, t) {
   return tr.elective ? "el" : "out";
 }
 // [{part, a, b, note, t}] for every range of every topic
+let spRangesMemo = null;   // the topics never change while the app runs
 function spRanges() {
-  const out = [];
+  if (spRangesMemo) return spRangesMemo;
+  const out = spRangesMemo = [];
   for (const t of TOPICS) for (const g of t.groups) for (const [a, b = a, note] of g.items) out.push({ part: g.part, a, b, note, t });
   return out;
 }
@@ -1897,8 +1919,10 @@ const gMas = Object.fromEntries(G_MAS.map(([h, sd, a, b, bi]) => [h, { h, sd, a,
 const G_SEDER = {};
 for (const sd of G_SEDARIM) { let off = 0; const list = G_MAS.filter(m => m[1] === sd).map(([h]) => { const m = gMas[h]; m.off = off; off += m.b - m.a + 1; return m; }); G_SEDER[sd] = { list, N: off }; }
 const G_TOTAL = G_SEDARIM.reduce((a, sd) => a + G_SEDER[sd].N, 0);
+let gRangesMemo = null;
 function gRanges() {   // [{sd, m, a, b, k, note, t, x1, x2}]  x = daf position inside the seder (1-based)
-  const out = [];
+  if (gRangesMemo) return gRangesMemo;
+  const out = gRangesMemo = [];
   for (const t of TOPICS) for (const [h, a, b, k, note] of G_SUGYOT[t.id] || []) { const m = gMas[h]; out.push({ sd: m.sd, m, a, b, k, note, t, x1: m.off + a - m.a + 1, x2: m.off + b - m.a + 1 }); }
   return out;
 }
@@ -2240,7 +2264,9 @@ let syncApplying = false, syncRunning = null, syncAgain = false, syncTimer = nul
 const syncInfo = { state: "off", at: LS.get("syncAt") || 0, err: "" };
 const syncKey = () => LS.get("syncKey") || "";
 const syncOut = () => LS.get("syncOut") || {};
+let syncLastUse = Date.now();   // last time the app was used (taps, keys, saved changes)
 function syncMark(k) {
+  syncLastUse = Date.now();
   const o = syncOut(); o[k] = ++syncSeq + Date.now(); LS.set("syncOut", o);
   syncUI();
   if (syncKey()) { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 2000); }
@@ -2361,6 +2387,8 @@ async function syncRound() {
       batch.push({ k, t: loc.t, v: loc.v }); bytes += JSON.stringify(loc.v).length;
     }
     const j = batch.length ? await syncFetch("/push", { method: "POST", body: JSON.stringify({ docs: batch }) }) : { accepted: [], newer: [] };
+    // nobody else wrote since our last pull: the new revisions are only our own docs, so don't pull them back
+    if (j.before != null && j.before === (LS.get("syncRev") || 0)) LS.set("syncRev", j.rev);
     for (const d of j.newer) changed += await syncApply(d);
     const now = syncOut();
     for (const k of Object.keys(seen)) if (now[k] === seen[k] && !j.newer.some(d => d.k === k)) delete now[k];
@@ -2375,10 +2403,13 @@ async function syncNow() {
   syncInfo.state = "busy"; syncUI();
   syncRunning = (async () => {
     try {
-      do { syncAgain = false; await syncRound(); } while (syncAgain);
+      let changed = 0;
+      do { syncAgain = false; changed += await syncRound(); } while (syncAgain);
       syncInfo.state = "ok"; syncInfo.err = ""; syncInfo.at = Date.now(); LS.set("syncAt", syncInfo.at);
-      if (shinunFrameApi()?.refresh) shinunFrameApi().refresh();
-      if (savedKeys.size && document.body.dataset.view === "span") renderSpan();
+      if (changed) {   // redraw only when something new came from the server
+        if (shinunFrameApi()?.refresh) shinunFrameApi().refresh();
+        if (document.body.dataset.view === "span") renderSpan();
+      }
     } catch (e) {
       // no connection to the server (or no answer): not an error – the changes wait and go out later
       const net = e.name === "AbortError" || e instanceof TypeError;
@@ -2435,7 +2466,12 @@ syncLink();
 window.addEventListener("hashchange", syncLink);
 window.addEventListener("online", () => syncNow());
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); });
-setInterval(() => { if (document.visibilityState === "visible") syncNow(); }, 60000);
+for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, () => { syncLastUse = Date.now(); }, { capture: true, passive: true });
+setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  const idle = Date.now() - syncLastUse > 5 * 60000;
+  if (!idle || Object.keys(syncOut()).length || Date.now() - (syncInfo.at || 0) >= 5 * 60000 - 1000) syncNow();
+}, 60000);
 setInterval(syncUI, 60000);
 syncUI();
 
@@ -2462,7 +2498,8 @@ syncUI();
   await selectSet(first);
   go(document.body.dataset.view || "home");
   syncNow();
-  loadExams().catch(() => {});      // keeps the questions on the device for use with no internet
+  // keep the questions file on the device for use with no internet – stored as is, not read (it is large)
+  (async () => { if (!INDEX?.exams || !("caches" in window)) return; const u = "data/" + INDEX.exams, c = await caches.open(DATA_CACHE); if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } })().catch(() => {});
   pruneOldData().catch(() => {});
   updateMenu().catch(() => {});
 })();
