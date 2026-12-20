@@ -236,8 +236,9 @@
   .sp-axis { position: relative; height: 18px; font-size: 11px; color: var(--muted); }
   .sp-axis span { position: absolute; transform: translateX(50%); white-space: nowrap; }
   .sp-axis span::before { content: ""; position: absolute; top: -3px; left: 50%; height: 3px; border-left: 1px solid var(--line-strong); }
-  #spanInfo { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--pane2); min-height: 44px; display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; font-size: 14.5px; }
-  #spanInfo .k { font-weight: 700; }
+  #gspanInfo, #spanInfo { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--pane2); min-height: 44px; display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; font-size: 14.5px; }
+  #spanInfo .k, #gspanInfo .k { font-weight: 700; }
+  #gspanInfo .note2 { margin: 0; }
   #spanInfo .note2 { margin: 0; }
   /* "show mappings": the simanim mapped on this device in green, the rest of the material faded */
   #spanMapBtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
@@ -245,6 +246,17 @@
   .sp-seg.sp-map { background: var(--ok); top: 1px; bottom: 1px; z-index: 1; }
   .sp-legend i.sp-map { background: var(--ok); }
   .sp-done { color: var(--ok); font-weight: 700; }
+  body[data-view="gspan"] #viewGspan { display: flex; }
+  .sp-seg.g-supp { opacity: .45; }
+  .sp-legend i.g-supp { opacity: .45; }
+  .g-axis span { font-size: 11.5px; }
+  .g-axis { height: 30px; }
+  .g-axis span.small { font-size: 10px; }
+  .g-axis span.low { top: 13px; }
+  .g-mbound { position: absolute; top: 0; bottom: 0; border-right: 1px dashed var(--line-strong); pointer-events: none; }
+  .g-notes { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-size: 14.5px; }
+  .g-notes h2 { font-size: 16px; margin: 0 0 6px; }
+  .g-notes p { margin: 4px 0; }
   /* memorization ("שינון בעל פה"): its own page in a frame, filling the screen; it has its own ⌂ button */
   #viewShinun { padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); }
   #shinunFrame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--bg); }
@@ -369,6 +381,7 @@
   <div class="home-cards">
     <button class="hcard" data-go="topics"><span class="ic">📚</span><b>חומר הבחינות</b><span>לכל נושא: אילו סימנים צריך לדעת, ובאילו מפרשים</span></button>
     <button class="hcard" data-go="span"><span class="ic">🗺️</span><b>פריסת החומר בשולחן ערוך</b><span id="homeSpanInfo">איפה נמצא חומר הבחינות לאורך כל ארבעת חלקי השולחן ערוך – לפי מסלול</span></button>
+    <button class="hcard" data-go="gspan"><span class="ic">🗞️</span><b>פריסת החומר בגמרא</b><span>אילו מסכתות ודפים בש"ס שייכים לכל נושא – לפי מסלול</span></button>
     <button class="hcard" data-go="exams"><span class="ic">📝</span><b>שאלות מבחינות</b><span id="homeExamsInfo">שאלות מבחינות הרבנות הקודמות, לפי נושא ומועד</span></button>
     <button class="hcard" data-go="study"><span class="ic">📖</span><b>לימוד לפי סימן</b><span>שולחן ערוך סעיף אחר סעיף, ולכל סעיף הטור, הבית יוסף והמפרשים שלו – לפי השיוכים</span></button>
     <button class="hcard" data-go="map"><span class="ic">🔗</span><b>שיוך טור ובית יוסף</b><span id="homeMapInfo">שיוך מקטעי הטור והבית יוסף לסעיפי השולחן ערוך</span></button>
@@ -394,6 +407,26 @@
     <div id="spanWhole" class="sp-whole"></div>
     <div id="spanParts"></div>
     <p class="note2">כל פס הוא חלק שלם של השולחן ערוך, מסימן א' (מימין) ועד הסימן האחרון (משמאל). שורה לכל נושא; "סך הכול" מאחדת את כל הנושאים. לפי "מתכונת בחינות והוראות מעבר" של הרבנות הראשית (תשע"ט).</p>
+  </div></div>
+</div>
+
+<div id="viewGspan" class="view">
+  <div class="vbar">
+    <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה">◐</button><h1>פריסת החומר בגמרא</h1>
+    <label>מסלול: <select id="gspanTrack"></select></label>
+    <span class="sp"></span>
+    <button data-go="span" title="אותו תרשים לשולחן ערוך">🗺️ בשולחן ערוך</button>
+  </div>
+  <div id="gspanInfo"><span class="note2">לחיצה (או ריחוף) על פס מראה איזו מסכת ודף זה ואיזה נושא.</span></div>
+  <div class="vscroll"><div class="vwrap">
+    <div id="gspanHero" class="sp-hero"></div>
+    <div id="gspanLegend" class="sp-legend"></div>
+    <div id="gspanWhole" class="sp-whole"></div>
+    <div id="gspanParts"></div>
+    <div class="g-notes"><h2>נושאים בלי גמרא בבלי</h2>
+      <p><b>מקוואות:</b> אין בבלי על מסכת מקוואות – לומדים <b>משנה מקוואות</b>. בתרשים מופיעות הסוגיות שבבבלי.</p>
+      <p><b>מצוות התלויות בארץ:</b> אין בבלי על סדר זרעים (חוץ מברכות) – לומדים <b>משנה וירושלמי</b> ערלה, חלה, תרומות ומעשרות. בתרשים מופיעות הסוגיות שבבבלי.</p></div>
+    <p class="note2">כל פס הוא סדר שלם בש"ס, מתחילת המסכת הראשונה (מימין) ועד סוף האחרונה (משמאל); הקווים המקווקווים הם גבולות המסכתות. <b>צבע מלא</b> = סוגיה עיקרית לנושא, <b>צבע חלש</b> = סוגיה משלימה. הרשימה היא הערכה כללית של הסוגיות המרכזיות ולא רשימה רשמית של הרבנות – כדאי להשלים מהבית יוסף בכל סימן. לחיצה על דף ואז "🧠 שינון" פותחת אותו בשינון בעל פה.</p>
   </div></div>
 </div>
 
@@ -1639,6 +1672,7 @@ function go(v, opts = {}) {
   else if (v === "map") { if (opts.key && opts.key !== curKey) selectSet(opts.key); requestAnimationFrame(drawLink); }
   else if (v === "shinun") showShinun();
   else if (v === "span") renderSpan();
+  else if (v === "gspan") renderGspan();
 }
 // the memorization app (web/shinun) is loaded on first use, then kept, so it stays where you left it
 function showShinun() {
@@ -1839,6 +1873,118 @@ $("#viewSpan").addEventListener("click", e => {
 $("#viewSpan").addEventListener("mousemove", e => {
   if (!matchMedia("(hover: hover)").matches) return;
   const lane = e.target.closest(".sp-lane"); if (lane && !spPinned) spShow(lane, e.clientX, false);
+});
+
+/* ---- the exam material in the Gemara: for each topic, the main (m) and supplementary (s) sugyot, by daf ---- */
+// [name, seder, first daf, last daf, book index in the shinun app]
+const G_MAS = [["ברכות","זרעים",2,64,0],["שבת","מועד",2,157,1],["עירובין","מועד",2,105,2],["פסחים","מועד",2,121,3],["יומא","מועד",2,88,5],["סוכה","מועד",2,56,6],["ביצה","מועד",2,40,7],["ראש השנה","מועד",2,35,4],["תענית","מועד",2,31,8],["מגילה","מועד",2,32,9],["מועד קטן","מועד",2,29,10],["חגיגה","מועד",2,27,11],["יבמות","נשים",2,122,12],["כתובות","נשים",2,112,13],["נדרים","נשים",2,91,14],["נזיר","נשים",2,66,15],["סוטה","נשים",2,49,16],["גיטין","נשים",2,90,17],["קידושין","נשים",2,82,18],["בבא קמא","נזיקין",2,119,19],["בבא מציעא","נזיקין",2,119,20],["בבא בתרא","נזיקין",2,176,21],["סנהדרין","נזיקין",2,113,22],["מכות","נזיקין",2,24,23],["שבועות","נזיקין",2,49,24],["עבודה זרה","נזיקין",2,76,25],["הוריות","נזיקין",2,14,26],["זבחים","קדשים",2,120,27],["מנחות","קדשים",2,110,28],["חולין","קדשים",2,142,29],["בכורות","קדשים",2,61,30],["ערכין","קדשים",2,34,31],["תמורה","קדשים",2,34,32],["כריתות","קדשים",2,28,33],["מעילה","קדשים",2,22,34],["תמיד","קדשים",25,33,35],["נדה","טהרות",2,73,36]];
+const G_SEDARIM = ["זרעים", "מועד", "נשים", "נזיקין", "קדשים", "טהרות"];
+const G_SUGYOT = {
+  shabbat: [["שבת", 2, 157, "m", "כל המסכת"], ["ביצה", 2, 40, "s", "מוקצה ונולד"]],
+  issur: [["חולין", 103, 116, "m", "פרק כל הבשר – בשר בחלב"], ["חולין", 111, 113, "m", "מליחה ודם"], ["חולין", 96, 99, "m", "ביטול ונותן טעם"], ["עבודה זרה", 65, 76, "m", "נותן טעם לפגם, הגעלה ותערובות"], ["פסחים", 43, 44, "s", "טעם כעיקר"], ["ביצה", 3, 4, "s", "דבר שיש לו מתירין"], ["כתובות", 9, 9, "s", "ספק ספיקא"]],
+  nida: [["נדה", 2, 73, "m", "כל המסכת, בעיקר פרקים א', ב', ח', י'"], ["נדה", 66, 67, "m", "טבילה וחציצה"], ["שבועות", 18, 18, "s", "עונות ווסתות"]],
+  avelut: [["מועד קטן", 14, 29, "m", "פרק ואלו מגלחין"], ["ברכות", 17, 18, "s", "אונן ובית הקברות"], ["סנהדרין", 46, 47, "s", "קבורה"], ["שבת", 105, 105, "s", "קריעה"]],
+  eruvin: [["עירובין", 2, 105, "m", "כל המסכת"], ["שבת", 2, 8, "s", "רשויות"], ["שבת", 96, 100, "s", "הוצאה"]],
+  chupa: [["קידושין", 2, 58, "m", "פרקים א'–ב'"], ["סנהדרין", 24, 27, "m", "פרק זה בורר – פסולי עדות"], ["בבא בתרא", 165, 176, "m", "כתיבת שטרות"], ["כתובות", 2, 14, "s", "כתובה ושבע ברכות"], ["גיטין", 2, 28, "s", "כתיבה ועדים"]],
+  mikvaot: [["מכות", 3, 4, "m", "מים שאובים"], ["בבא בתרא", 65, 66, "m", "מים שאובים"], ["תמורה", 12, 12, "m", ""], ["זבחים", 22, 22, "m", ""], ["עירובין", 4, 4, "m", "ארבעים סאה"]],
+  aretz: [["קידושין", 36, 39, "m", "ערלה בחוץ לארץ"], ["ראש השנה", 9, 15, "m", "שנות ערלה ומעשר"], ["בבא מציעא", 88, 89, "m", "קביעות למעשר"]],
+  tefila: [["ברכות", 2, 64, "m", "כל המסכת"], ["מגילה", 25, 32, "m", "בית הכנסת"], ["סוטה", 38, 40, "s", "נשיאת כפיים"]],
+  pesach: [["פסחים", 2, 121, "m", "כל המסכת"], ["ביצה", 2, 40, "m", "כל המסכת"], ["מועד קטן", 2, 13, "m", "פרקים א'–ב'"]],
+  chagim: [["ראש השנה", 2, 35, "m", ""], ["יומא", 73, 88, "m", "פרק ח' – יום הכיפורים"], ["סוכה", 2, 56, "m", ""], ["שבת", 21, 23, "m", "חנוכה"], ["מגילה", 2, 32, "m", "פורים"]],
+};
+const gMas = Object.fromEntries(G_MAS.map(([h, sd, a, b, bi]) => [h, { h, sd, a, b, bi }]));
+// position of every masechet inside its seder, in dafim
+const G_SEDER = {};
+for (const sd of G_SEDARIM) { let off = 0; const list = G_MAS.filter(m => m[1] === sd).map(([h]) => { const m = gMas[h]; m.off = off; off += m.b - m.a + 1; return m; }); G_SEDER[sd] = { list, N: off }; }
+const G_TOTAL = G_SEDARIM.reduce((a, sd) => a + G_SEDER[sd].N, 0);
+function gRanges() {   // [{sd, m, a, b, k, note, t, x1, x2}]  x = daf position inside the seder (1-based)
+  const out = [];
+  for (const t of TOPICS) for (const [h, a, b, k, note] of G_SUGYOT[t.id] || []) { const m = gMas[h]; out.push({ sd: m.sd, m, a, b, k, note, t, x1: m.off + a - m.a + 1, x2: m.off + b - m.a + 1 }); }
+  return out;
+}
+const gPos = (sd, x1, x2) => `right:${(x1 - 1) / G_SEDER[sd].N * 100}%;width:${(x2 - x1 + 1) / G_SEDER[sd].N * 100}%`;
+function gCount(rs, tk, states) { const seen = new Set(); for (const r of rs) if (states.includes(spState(tk, r.t))) for (let x = r.x1; x <= r.x2; x++) seen.add(r.sd + ":" + x); return seen.size; }
+function gUnion(sd, rs, tk) {   // strongest state per daf: required main > required supplementary > elective > out of track
+  const rank = r => ({ req: 6, el: 4, out: 2 })[spState(tk, r.t)] + (r.k === "m" ? 1 : 0), best = new Map();
+  for (const r of rs) for (let x = r.x1; x <= r.x2; x++) if (!best.has(x) || rank(r) > rank(best.get(x))) best.set(x, r);
+  const segs = []; let cur = null;
+  for (let x = 1; x <= G_SEDER[sd].N; x++) {
+    const r = best.get(x), st = r ? spState(tk, r.t) + ":" + r.k : null;
+    if (cur && st === cur.st && x === cur.x2 + 1) cur.x2 = x; else { if (cur) segs.push(cur); cur = st ? { x1: x, x2: x, st } : null; }
+  }
+  if (cur) segs.push(cur);
+  return segs.map(g => { const [st, k] = g.st.split(":"); return `<span class="sp-seg sp-${st}${k === "s" ? " g-supp" : ""}" style="${gPos(sd, g.x1, g.x2)}"></span>`; }).join("");
+}
+const gBounds = sd => G_SEDER[sd].list.slice(1).map(m => `<span class="g-mbound" style="right:${m.off / G_SEDER[sd].N * 100}%"></span>`).join("");
+const gLane = (sd, id, inner) => `<div class="sp-lane" data-sd="${sd}" data-lane="${id}">${gBounds(sd)}${inner}<span class="sp-cur"></span></div>`;
+let gPinned = false;
+$("#gspanTrack").innerHTML = Object.entries(TRACKS).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join("");
+$("#gspanTrack").onchange = e => { e.target.blur(); LS.set("track", e.target.value); renderGspan(); };
+function renderGspan() {
+  const tk = TRACKS[LS.get("track")] ? LS.get("track") : "all", tr = TRACKS[tk];
+  $("#gspanTrack").value = tk;
+  const all = gRanges(), stIn = tk === "all" ? ["req", "el", "out"] : ["req"];
+  const nReq = gCount(all, tk, ["req"]), nEl = gCount(all, tk, ["el"]), nAll = gCount(all, tk, ["req", "el", "out"]);
+  const nMas = new Set(all.filter(r => stIn.includes(spState(tk, r.t))).map(r => r.m.h)).size;
+  $("#gspanHero").innerHTML = tk === "all"
+    ? `<b>${nAll.toLocaleString()}</b><span>דפים בסוגיות של חומר הבחינות, ב-${nMas} מסכתות, מתוך ${G_TOTAL.toLocaleString()} דפים בש"ס (${spPct(nAll, G_TOTAL)})</span>`
+    : `<b>${nReq.toLocaleString()}</b><span>דפים בסוגיות של נושאי החובה ל${esc(tr.name)}, ב-${nMas} מסכתות, מתוך ${G_TOTAL.toLocaleString()} דפים בש"ס (${spPct(nReq, G_TOTAL)})${tr.elective ? ` · ועוד ${nEl.toLocaleString()} דפים בנושאים שאפשר לבחור מהם` : ` · כל החומר: ${nAll.toLocaleString()} דפים`}</span>`;
+  $("#gspanLegend").innerHTML = [["sp-req", tk === "all" ? "סוגיה עיקרית" : "סוגיה עיקרית, חובה במסלול"], ["sp-req g-supp", "סוגיה משלימה"], tr.elective ? ["sp-el", "נושא לבחירה"] : null,
+    tk !== "all" && !tr.elective ? ["sp-out", "נושא שלא במסלול הזה"] : null, ["", "לא בחומר"]].filter(Boolean)
+    .map(([c, l]) => `<span><i class="${c}" style="${c ? "" : "background:var(--soft);border:1px solid var(--line)"}"></i>${l}</span>`).join("");
+  $("#gspanWhole").innerHTML = G_SEDARIM.map(sd => {
+    const rs = all.filter(r => r.sd === sd), n = gCount(rs, tk, stIn);
+    return `<div class="sp-wpart" style="flex:${G_SEDER[sd].N} 1 0" data-gjump="${sd}" title="סדר ${sd}"><div class="sp-wl">${sd} <span>${spPct(n, G_SEDER[sd].N)}</span></div>${gLane(sd, "u", gUnion(sd, rs, tk))}</div>`;
+  }).join("");
+  $("#gspanParts").innerHTML = G_SEDARIM.map(sd => {
+    const S = G_SEDER[sd], rs = all.filter(r => r.sd === sd), n = gCount(rs, tk, stIn);
+    const axis = `<div class="sp-row"><span></span><div class="sp-axis g-axis">${S.list.map((m, i) => `<span class="${(m.b - m.a + 1) / S.N < 0.06 ? "small" + (i % 2 ? " low" : "") : ""}" style="right:${(m.off + (m.b - m.a + 1) / 2) / S.N * 100}%">${esc(m.h)}</span>`).join("")}</div></div>`;
+    const rows = TOPICS.filter(t => rs.some(r => r.t === t)).map(t => {
+      const tr2 = rs.filter(r => r.t === t), cnt = gCount(tr2, "all", ["req"]);
+      const lane = tr2.map(r => `<span class="sp-seg sp-${spState(tk, t)}${r.k === "s" ? " g-supp" : ""}" style="${gPos(sd, r.x1, r.x2)}"></span>`).join("");
+      return `<div class="sp-row${spState(tk, t) === "out" ? " dim" : ""}"><div class="sp-name">${esc(t.name.replace(/^הלכות /, ""))} <small>${cnt}</small></div>${gLane(sd, t.id, lane)}</div>`;
+    }).join("");
+    return `<div class="sp-part" id="gPart${sd}"><h2>סדר ${sd} <span>· ${S.list.length === 1 ? "מסכת " + S.list[0].h : S.list.length + " מסכתות"} · ${S.N} דפים · ${tk === "all" ? "בחומר" : "חובה"}: ${n} (${spPct(n, S.N)})</span></h2>
+      <div class="sp-row total"><div class="sp-name">סך הכול</div>${gLane(sd, "u", gUnion(sd, rs, tk))}</div>${rows || `<div class="sp-row dim"><div class="sp-name">אין סוגיות בחומר</div><span></span></div>`}${axis}</div>`;
+  }).join("");
+  gPinned = false;
+  $("#gspanInfo").innerHTML = `<span class="note2">לחיצה (או ריחוף) על פס מראה איזו מסכת ודף זה ואיזה נושא.</span>`;
+}
+function gShow(lane, clientX, pin) {
+  const sd = lane.dataset.sd, S = G_SEDER[sd], rc = lane.getBoundingClientRect();
+  let x = Math.min(S.N, Math.max(1, Math.floor((rc.right - clientX) / rc.width * S.N) + 1));
+  const tk = TRACKS[LS.get("track")] ? LS.get("track") : "all";
+  const rs = gRanges().filter(r => r.sd === sd && (lane.dataset.lane === "u" || r.t.id === lane.dataset.lane));
+  const px = rc.width / S.N, dist = r => x < r.x1 ? (r.x1 - x) * px : x > r.x2 ? (x - r.x2) * px : 0;
+  let best = null; for (const r of rs) if (dist(r) <= 8 && (!best || dist(r) < dist(best))) best = r;
+  if (best && (x < best.x1 || x > best.x2)) x = x < best.x1 ? best.x1 : best.x2;
+  const here = best ? rs.filter(r => x >= r.x1 && x <= r.x2) : [];
+  const m = S.list.find(m => x > m.off && x <= m.off + m.b - m.a + 1), daf = m.a + x - m.off - 1;
+  for (const c of document.querySelectorAll("#viewGspan .sp-cur")) c.style.display = "none";
+  const cur = lane.querySelector(".sp-cur"); cur.style.display = "block"; cur.style.right = `calc(${(x - 0.5) / S.N * 100}% - 1px)`;
+  let html = `<span class="k">מסכת ${esc(m.h)} דף ${hebLabel(daf)}</span>`;
+  html += here.length ? here.map(r => `<span>${esc(r.t.name)} · ${esc(r.m.h)} ${hebLabel(r.a)}${r.b !== r.a ? "–" + hebLabel(r.b) : ""}${r.note ? " (" + esc(r.note) + ")" : ""} · ${r.k === "m" ? "עיקרית" : "משלימה"} · <b>${SP_STATE_NAME[spState(tk, r.t)]}</b></span>`).join(" ") : `<span class="note2">לא בחומר הבחינות</span>`;
+  html += `<span class="sp"></span><button data-g-daf="${m.bi}:${daf}">🧠 שינון הדף</button>`;
+  if (pin) gPinned = true;
+  $("#gspanInfo").innerHTML = html;
+}
+// open a daf (amud a) in the memorization app
+function openShinunDaf(bi, daf) {
+  const h = `#/u/gemara/${bi}/${(daf - 1) * 2}/0`;
+  go("shinun");
+  const f = $("#shinunFrame");
+  if (f.contentWindow && f.contentWindow.location.href !== "about:blank" && f.contentDocument?.readyState === "complete") f.contentWindow.location.hash = h;
+  else f.src = "shinun/index.html" + h;
+}
+$("#viewGspan").addEventListener("click", e => {
+  const b = e.target.closest("[data-g-daf]"); if (b) { const [bi, daf] = b.dataset.gDaf.split(":").map(Number); return openShinunDaf(bi, daf); }
+  const lane = e.target.closest(".sp-lane");
+  if (lane && !lane.closest(".sp-whole")) return gShow(lane, e.clientX, true);
+  const w = e.target.closest("[data-gjump]"); if (w) { gShow(w.querySelector(".sp-lane"), e.clientX, true); $("#gPart" + w.dataset.gjump).scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
+$("#viewGspan").addEventListener("mousemove", e => {
+  if (!matchMedia("(hover: hover)").matches) return;
+  const lane = e.target.closest(".sp-lane"); if (lane && !gPinned) gShow(lane, e.clientX, false);
 });
 
 /* ---- study by siman: each part of the SA with the TR / BY segments linked to it and the commentaries ---- */
