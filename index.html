@@ -207,7 +207,7 @@
   .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
   body[data-view="home"] #viewHome, body[data-view="map"] #viewMap,
   body[data-view="topics"] #viewTopics, body[data-view="exams"] #viewExams, body[data-view="study"] #viewStudy,
-  body[data-view="shinun"] #viewShinun, body[data-view="span"] #viewSpan { display: flex; }
+  body[data-view="shinun"] #viewShinun, body[data-view="span"] #viewSpan, body[data-view="library"] #viewLibrary { display: flex; }
   /* how the exam material spans the Shulchan Aruch */
   .sp-hero { display: flex; gap: 6px 18px; align-items: baseline; flex-wrap: wrap; margin: 4px 0 14px; }
   .sp-hero b { font-size: 34px; line-height: 1; }
@@ -260,7 +260,7 @@
   .g-notes p { margin: 4px 0; }
   /* memorization ("שינון בעל פה"): its own page in a frame, filling the screen; it has its own ⌂ button */
   #viewShinun { padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); }
-  #shinunFrame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--bg); }
+  #shinunFrame, #libraryFrame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--bg); }
   /* study by siman */
   .st-nav { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--pane2); }
   .st-nav button { min-width: 2.6em; padding: 3px 6px; font-size: 13.5px; }
@@ -385,12 +385,14 @@
     <button class="hcard" data-go="exams"><span class="ic">📝</span><b>שאלות מבחינות</b><span id="homeExamsInfo">שאלות מבחינות הרבנות הקודמות, לפי נושא ומועד</span></button>
     <button class="hcard" data-go="study"><span class="ic">📖</span><b>לימוד לפי סימן</b><span>שולחן ערוך סעיף אחר סעיף, ולכל סעיף הטור, הבית יוסף והמפרשים שלו – לפי השיוכים</span></button>
     <button class="hcard" data-go="map"><span class="ic">🔗</span><b>שיוך טור ובית יוסף</b><span id="homeMapInfo">שיוך מקטעי הטור והבית יוסף לסעיפי השולחן ערוך</span></button>
+    <button class="hcard" data-go="library"><span class="ic">📜</span><b>בית המדרש</b><span>קריאה ועיון בתלמוד בבלי, בתלמוד ירושלמי ובמשנה תורה לרמב"ם, עם המפרשים</span></button>
     <button class="hcard" data-go="shinun"><span class="ic">🧠</span><b>שינון בעל פה</b><span>משנה, גמרא ושולחן ערוך: לימוד, כתיבה ודקלום בעל פה, עם חזרה מרווחת, נקודות והישגים</span></button>
   </div>
   <div class="home-foot"><span class="note2">הכול עובד גם בלי אינטרנט. השיוכים נשמרים במכשיר – גיבוי בתפריט "☰ קבצים" שבמסך השיוך.</span></div>
 </div></div></div>
 
 <div id="viewShinun" class="view"></div>
+<div id="viewLibrary" class="view"></div>
 
 <div id="viewSpan" class="view">
   <div class="vbar">
@@ -1691,6 +1693,7 @@ function go(v, opts = {}) {
   else if (v === "study") showStudy(opts);
   else if (v === "map") { if (opts.key && opts.key !== curKey) selectSet(opts.key); requestAnimationFrame(drawLink); }
   else if (v === "shinun") showShinun();
+  else if (v === "library") showLibrary();
   else if (v === "span") renderSpan();
   else if (v === "gspan") renderGspan();
 }
@@ -1701,6 +1704,15 @@ function showShinun() {
   f.id = "shinunFrame"; f.title = "שינון בעל פה"; f.src = "shinun/index.html"; f.allow = "microphone; autoplay";
   $("#viewShinun").appendChild(f);
 }
+// the reading screen (web/library): also loaded on first use, then kept. hash: a place to open, such as "#/r/Berakhot/2a"
+function showLibrary(hash) {
+  const old = $("#libraryFrame");
+  if (old) { if (hash) old.contentWindow.location.hash = hash; return; }
+  const f = document.createElement("iframe");
+  f.id = "libraryFrame"; f.title = "בית המדרש"; f.src = "library/index.html" + (hash || "");
+  $("#viewLibrary").appendChild(f);
+}
+window.sapSetting = (k, v) => { if (k === "library") LS.set(k, v); };   // the reading screen's preferences and last places (synced)
 document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
 
 function renderHome() {
@@ -1900,6 +1912,7 @@ $("#viewSpan").addEventListener("mousemove", e => {
 /* ---- the exam material in the Gemara: for each topic, the main (m) and supplementary (s) sugyot, by daf ---- */
 // [name, seder, first daf, last daf, book index in the shinun app]
 const G_MAS = [["ברכות","זרעים",2,64,0],["שבת","מועד",2,157,1],["עירובין","מועד",2,105,2],["פסחים","מועד",2,121,3],["יומא","מועד",2,88,5],["סוכה","מועד",2,56,6],["ביצה","מועד",2,40,7],["ראש השנה","מועד",2,35,4],["תענית","מועד",2,31,8],["מגילה","מועד",2,32,9],["מועד קטן","מועד",2,29,10],["חגיגה","מועד",2,27,11],["יבמות","נשים",2,122,12],["כתובות","נשים",2,112,13],["נדרים","נשים",2,91,14],["נזיר","נשים",2,66,15],["סוטה","נשים",2,49,16],["גיטין","נשים",2,90,17],["קידושין","נשים",2,82,18],["בבא קמא","נזיקין",2,119,19],["בבא מציעא","נזיקין",2,119,20],["בבא בתרא","נזיקין",2,176,21],["סנהדרין","נזיקין",2,113,22],["מכות","נזיקין",2,24,23],["שבועות","נזיקין",2,49,24],["עבודה זרה","נזיקין",2,76,25],["הוריות","נזיקין",2,14,26],["זבחים","קדשים",2,120,27],["מנחות","קדשים",2,110,28],["חולין","קדשים",2,142,29],["בכורות","קדשים",2,61,30],["ערכין","קדשים",2,34,31],["תמורה","קדשים",2,34,32],["כריתות","קדשים",2,28,33],["מעילה","קדשים",2,22,34],["תמיד","קדשים",25,33,35],["נדה","טהרות",2,73,36]];
+const G_EN = {"ברכות":"Berakhot","שבת":"Shabbat","עירובין":"Eruvin","פסחים":"Pesachim","ראש השנה":"Rosh_Hashanah","יומא":"Yoma","סוכה":"Sukkah","ביצה":"Beitzah","תענית":"Taanit","מגילה":"Megillah","מועד קטן":"Moed_Katan","חגיגה":"Chagigah","יבמות":"Yevamot","כתובות":"Ketubot","נדרים":"Nedarim","נזיר":"Nazir","סוטה":"Sotah","גיטין":"Gittin","קידושין":"Kiddushin","בבא קמא":"Bava_Kamma","בבא מציעא":"Bava_Metzia","בבא בתרא":"Bava_Batra","סנהדרין":"Sanhedrin","מכות":"Makkot","שבועות":"Shevuot","עבודה זרה":"Avodah_Zarah","הוריות":"Horayot","זבחים":"Zevachim","מנחות":"Menachot","חולין":"Chullin","בכורות":"Bekhorot","ערכין":"Arakhin","תמורה":"Temurah","כריתות":"Keritot","מעילה":"Meilah","תמיד":"Tamid","נדה":"Niddah"};   // names in the reading screen's addresses
 const G_SEDARIM = ["זרעים", "מועד", "נשים", "נזיקין", "קדשים", "טהרות"];
 const G_SUGYOT = {
   shabbat: [["שבת", 2, 157, "m", "כל המסכת"], ["ביצה", 2, 40, "s", "מוקצה ונולד"]],
@@ -1988,7 +2001,7 @@ function gShow(lane, clientX, pin) {
   const cur = lane.querySelector(".sp-cur"); cur.style.display = "block"; cur.style.right = `calc(${(x - 0.5) / S.N * 100}% - 1px)`;
   let html = `<span class="k">מסכת ${esc(m.h)} דף ${hebLabel(daf)}</span>`;
   html += here.length ? here.map(r => `<span>${esc(r.t.name)} · ${esc(r.m.h)} ${hebLabel(r.a)}${r.b !== r.a ? "–" + hebLabel(r.b) : ""}${r.note ? " (" + esc(r.note) + ")" : ""} · ${r.k === "m" ? "עיקרית" : "משלימה"} · <b>${SP_STATE_NAME[spState(tk, r.t)]}</b></span>`).join(" ") : `<span class="note2">לא בחומר הבחינות</span>`;
-  html += `<span class="sp"></span><button data-g-daf="${m.bi}:${daf}">🧠 שינון הדף</button>`;
+  html += `<span class="sp"></span><button data-g-read="${esc(m.h)}:${daf}">📜 קריאת הדף</button><button data-g-daf="${m.bi}:${daf}">🧠 שינון הדף</button>`;
   if (pin) gPinned = true;
   $("#gspanInfo").innerHTML = html;
 }
@@ -2001,6 +2014,7 @@ function openShinunDaf(bi, daf) {
   else f.src = "shinun/index.html" + h;
 }
 $("#viewGspan").addEventListener("click", e => {
+  const rd = e.target.closest("[data-g-read]"); if (rd) { const [h, daf] = rd.dataset.gRead.split(":"); showLibrary(`#/r/${encodeURIComponent(G_EN[h])}/${daf}${h === "תמיד" && daf === "25" ? "b" : "a"}`); return go("library"); }
   const b = e.target.closest("[data-g-daf]"); if (b) { const [bi, daf] = b.dataset.gDaf.split(":").map(Number); return openShinunDaf(bi, daf); }
   const lane = e.target.closest(".sp-lane");
   if (lane && !lane.closest(".sp-whole")) return gShow(lane, e.clientX, true);
@@ -2220,7 +2234,7 @@ async function appVersion() {
 async function sapRefresh() {
   if (swReloading) return;
   for (const b of document.querySelectorAll(".refreshBtn")) b.classList.add("busy");
-  try { const f = document.querySelector("#shinunFrame"); f?.contentWindow?.document.querySelector("#sapRefresh")?.classList.add("busy"); } catch {}
+  try { for (const f of document.querySelectorAll("#shinunFrame, #libraryFrame")) f.contentWindow?.document.querySelector("#sapRefresh")?.classList.add("busy"); } catch {}
   await flushSave().catch(() => {});
   LS.set("refreshFrom", await appVersion());
   try {
@@ -2259,7 +2273,7 @@ appVersion().then(v => { if (v) for (const b of document.querySelectorAll(".refr
    memorization progress is merged (each mishnah keeps its latest practice). */
 const SYNC_HOME = "https://torah.129-159-137-169.sslip.io";
 const SYNC_API = /(^|\.)sslip\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "/api" : SYNC_HOME + "/api";
-const SYNC_SETTINGS = ["theme", "textScale", "track", "studyShow", "spanMapped", "exTopic", "exSession"];
+const SYNC_SETTINGS = ["theme", "textScale", "track", "studyShow", "spanMapped", "exTopic", "exSession", "library"];
 let syncApplying = false, syncRunning = null, syncAgain = false, syncTimer = null, syncSeq = 0;
 const syncInfo = { state: "off", at: LS.get("syncAt") || 0, err: "" };
 const syncKey = () => LS.get("syncKey") || "";

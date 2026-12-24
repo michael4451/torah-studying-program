@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>בית המדרש</title>
+  <!-- Part of SAP: the reading screen (Bavli, Yerushalmi, Rambam, with commentaries). Light/dark follows SAP's button. -->
+  <script>
+    (function () {
+      function theme() {
+        var t = null;
+        try { t = JSON.parse(localStorage.getItem('tbweb:theme')); } catch (e) {}
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        else delete document.documentElement.dataset.theme;
+      }
+      theme();
+      window.addEventListener('storage', function (e) { if (e.key === 'tbweb:theme') theme(); });
+    })();
+  </script>
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <button id="sapHome" title="מסך ראשי" aria-label="מסך ראשי">⌂</button><button id="sapRefresh" title="רענון: טעינת הגרסה החדשה של האפליקציה" aria-label="רענון">⟳</button><button id="sapTheme" title="מצב תצוגה" aria-label="מצב תצוגה">◐</button>
+    <button id="up" title="לרשימה" aria-label="לרשימה">☰</button>
+    <div id="where"></div>
+    <span class="sp"></span>
+    <span id="readTools" hidden>
+      <span class="grp"><button id="prev" title="הקודם" aria-label="הקודם">▸</button><button id="next" title="הבא" aria-label="הבא">◂</button></span>
+      <button id="btnCom">מפרשים</button><button id="btnView" title="תצוגה וגודל הטקסט">אא</button>
+    </span>
+  </header>
+  <main id="app"></main>
+  <div id="shade" hidden></div>
+  <aside id="sheet" hidden></aside>
+  <div id="toast" hidden></div>
+  <script src="catalog.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

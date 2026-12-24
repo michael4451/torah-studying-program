@@ -3,11 +3,12 @@
    - The texts are kept in the "tb-data" cache. Their file names change whenever their content changes,
      so a stored copy is always correct. The page fills this cache (each siman opened, or "download all").
    VERSION is set by build-web.js. */
-const VERSION = "7d482a093de8";
+const VERSION = "d5123334413e";
 const APP_CACHE = "tb-app-" + VERSION;
 const DATA_CACHE = "tb-data";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./data/index.json",
-  "./shinun/index.html", "./shinun/app.js", "./shinun/catalog.js", "./shinun/styles.css"];
+  "./shinun/index.html", "./shinun/app.js", "./shinun/catalog.js", "./shinun/styles.css",
+  "./library/index.html", "./library/app.js", "./library/catalog.js", "./library/styles.css"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(APP_CACHE).then(c => c.addAll(APP_FILES.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
