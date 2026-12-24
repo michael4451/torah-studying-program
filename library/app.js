@@ -28,7 +28,7 @@ function db() {
   return dbP ||= new Promise((ok, no) => {
     const r = indexedDB.open('library', 1);
     r.onupgradeneeded = () => { for (const s of ['books', 'links']) r.result.createObjectStore(s); };
-    r.onsuccess = () => ok(r.result); r.onerror = () => { dbP = null; no(r.error); };
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbP = null; }; ok(r.result); }; r.onerror = () => { dbP = null; no(r.error); };
   });
 }
 async function idb(store, mode, fn) {

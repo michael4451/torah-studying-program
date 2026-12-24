@@ -1,8 +1,8 @@
 /* The reading screen. Colors follow SAP. Dark: by the device, unless SAP's button chose otherwise. */
-/* Mekorot (github.com/googlefonts/mekorot), SIL Open Font License: fonts/OFL.txt */
+/* Mekorot (github.com/googlefonts/mekorot), and Noto Rashi Hebrew: SIL Open Font License, see fonts/OFL*.txt */
 @font-face { font-family: "SAP Vilna"; src: url(fonts/Mekorot-Vilna.ttf); font-weight: 400; size-adjust: 108%; font-display: swap; }
 @font-face { font-family: "SAP Vilna"; src: url(fonts/Mekorot-Vilna-Bold.ttf); font-weight: 700; size-adjust: 108%; font-display: swap; }
-@font-face { font-family: "SAP Rashi"; src: url(fonts/Mekorot-Rashi.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "SAP Rashi"; src: url(fonts/Noto-Rashi.ttf); font-weight: 100 900; font-display: swap; }
 :root {
   --bg: #f6f4ef; --card: #fff; --panel: #fffdf8; --soft: #f0ede6; --ink: #1f1d1a; --ink2: #45413b; --muted: #77716a; --line: #ddd6ca;
   --accent: #2f5d8a; --accent-soft: #e3edf7; --sel: #fff3d9; --ok: #2e7d4f; --shade: rgba(30,25,15,.35);
@@ -78,7 +78,10 @@ main.reading { overflow: hidden; display: flex; }
 .text { max-width: 760px; margin: 0 auto; padding: 22px 22px 40px; font-size: var(--fs, 21px); line-height: 1.85; }
 [data-font="serif"] .text, [data-font="serif"] .ct { font-family: var(--serif); }
 [data-font="vilna"] .text, [data-font="vilna"] .ct { font-family: "SAP Vilna", var(--serif); }
-.rashi .rs .ct { font-family: "SAP Rashi", var(--serif); }
+.rashi .rs .ct { font-family: "SAP Rashi", var(--serif); font-weight: 400; }
+.rashi .rs .ct :is(b, strong) { font-weight: 600; }
+/* opening words: the regular letters, only slightly thickened (the font's own bold is very heavy) */
+[data-font="vilna"] .text .seg :is(b, strong) { font-weight: 400; -webkit-text-stroke: .014em currentColor; }
 .seg { cursor: pointer; border-radius: 6px; padding: 2px 5px; margin: 0 -5px; }
 .rows .seg { display: block; margin-bottom: .35em; }
 .seg:hover { background: var(--soft); }
