@@ -3,12 +3,13 @@
    - The texts are kept in the "tb-data" cache. Their file names change whenever their content changes,
      so a stored copy is always correct. The page fills this cache (each siman opened, or "download all").
    VERSION is set by build-web.js. */
-const VERSION = "d5123334413e";
+const VERSION = "a63a7f422857";
 const APP_CACHE = "tb-app-" + VERSION;
 const DATA_CACHE = "tb-data";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./data/index.json",
   "./shinun/index.html", "./shinun/app.js", "./shinun/catalog.js", "./shinun/styles.css",
-  "./library/index.html", "./library/app.js", "./library/catalog.js", "./library/styles.css"];
+  "./library/index.html", "./library/app.js", "./library/catalog.js", "./library/styles.css",
+  "./library/fonts/Mekorot-Vilna.ttf", "./library/fonts/Mekorot-Vilna-Bold.ttf", "./library/fonts/Mekorot-Rashi.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(APP_CACHE).then(c => c.addAll(APP_FILES.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -47,6 +48,9 @@ self.addEventListener("fetch", e => {
     }));
     return;
   }
+
+  // fonts never change: stored copy first
+  if (p.includes("/library/fonts/")) { e.respondWith(caches.match(req).then(hit => hit || fetch(req))); return; }
 
   // the page and the list of texts: the newest version when online, the stored one otherwise
   e.respondWith((async () => {

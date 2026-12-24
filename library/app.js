@@ -15,9 +15,9 @@ const slug = (t) => encodeURIComponent(t.replace(/ /g, '_'));
 /* ---------------- preferences (synced with SAP's settings) ---------------- */
 const DEF = {
   com: { b: ['Rashi', 'Tosafot'], y: ['Penei Moshe', 'Korban HaEdah'], r: ["Hasagot HaRa'avad", 'Maggid Mishneh', 'Kessef Mishneh'] },
-  off: [], layout: 'side', only: false, rows: true, nikud: true, serif: false, fs: 21, cfs: 17, split: 42, c: 'b', last: {},
+  off: [], layout: 'side', only: false, rows: true, nikud: true, font: 'ui', rashi: false, fs: 21, cfs: 17, split: 42, c: 'b', last: {},
 };
-function readPrefs() { let p = null; try { p = JSON.parse(localStorage.getItem('tbweb:library')); } catch {} const o = Object.assign({}, DEF, p || {}); o.com = Object.assign({}, DEF.com, o.com); o.last = Object.assign({}, o.last); return o; }
+function readPrefs() { let p = null; try { p = JSON.parse(localStorage.getItem('tbweb:library')); } catch {} const o = Object.assign({}, DEF, p || {}); o.com = Object.assign({}, DEF.com, o.com); o.last = Object.assign({}, o.last); if (o.serif && !(p && p.font)) o.font = 'serif'; delete o.serif; return o; }
 let P = readPrefs();
 function savePrefs() { const p = sap(); if (p && p.sapSetting) p.sapSetting('library', P); else localStorage.setItem('tbweb:library', JSON.stringify(P)); }
 window.addEventListener('storage', (e) => { if (e.key === 'tbweb:library') P = readPrefs(); if (e.key === 'tbweb:theme') showTheme(); });
@@ -247,7 +247,7 @@ async function download(books, label, links) {
 /* ---------------- the reading page ---------------- */
 function applyView() {
   const s = document.documentElement.style; s.setProperty('--fs', P.fs + 'px'); s.setProperty('--cfs', P.cfs + 'px'); s.setProperty('--split', P.split + '%');
-  document.body.classList.toggle('serif', P.serif);
+  document.body.dataset.font = P.font; document.body.classList.toggle('rashi', P.rashi);
 }
 async function showPage(b, i) {
   const me = ++token, pages = pagesOf(b), pg = pages[i];
@@ -295,7 +295,7 @@ async function loadComments() {
 }
 /** The chosen commentaries in order, with a colour each */
 const active = () => chosen(cur.b).map((c, k) => ({ ...(cur.com.get(c.en) || { c, items: null }), col: `var(--c${k % 6})` }));
-const itemsHtml = (list) => list.map(({ a, it }) => `<div class="c" style="--cc:${a.col}"><div class="cn">${esc(a.c.he)}</div><div class="ct">${it.h.map((h) => `<p>${comment(h)}</p>`).join('')}</div></div>`).join('');
+const itemsHtml = (list) => list.map(({ a, it }) => `<div class="c${/^(Rashi|Tosafot)$/.test(a.c.en) ? ' rs' : ''}" style="--cc:${a.col}"><div class="cn">${esc(a.c.he)}</div><div class="ct">${it.h.map((h) => `<p>${comment(h)}</p>`).join('')}</div></div>`).join('');
 function drawComments() {
   if (!cur || !cur.segs) return;
   const act = active(), vis = act.filter((a) => !P.off.includes(a.c.en)), groups = new Map();
@@ -371,7 +371,8 @@ function viewSheet() {
     <h4>מקום המפרשים</h4><div class="opts">${opt('layout', 'side', 'לצד הטקסט')}${opt('layout', 'inline', 'מתחת לקטע שנבחר')}${opt('layout', 'text', 'בלי מפרשים')}</div>
     ${cur.b.c !== 'r' ? `<h4>מבנה הטקסט</h4><div class="opts">${opt('rows', true, 'שורה לכל קטע')}${opt('rows', false, 'טקסט רציף')}</div>` : ''}
     <h4>ניקוד</h4><div class="opts">${opt('nikud', true, 'עם ניקוד')}${opt('nikud', false, 'בלי ניקוד')}</div>
-    <h4>גופן</h4><div class="opts">${opt('serif', false, 'מודרני')}${opt('serif', true, 'כמו בספר')}</div>`);
+    <h4>גופן</h4><div class="opts">${opt('font', 'ui', 'מודרני')}${opt('font', 'serif', 'כמו בספר')}${opt('font', 'vilna', 'ש"ס וילנא')}</div>
+    <h4>רש"י ותוספות</h4><div class="opts">${opt('rashi', false, 'אותיות רגילות')}${opt('rashi', true, 'כתב רש"י')}</div>`);
   $$('#sheet [data-k]').forEach((x) => { x.onclick = () => { P[x.dataset.k] = JSON.parse(x.dataset.v); savePrefs(); applyView(); const s = $('#sheet').scrollTop; draw(); mark(); viewSheet(); $('#sheet').scrollTop = s; }; });
   $$('#sheet [data-z]').forEach((x) => { x.onclick = () => { const k = x.dataset.z; P[k] = Math.min(40, Math.max(12, P[k] + +x.dataset.d)); savePrefs(); applyView(); }; });
 }
