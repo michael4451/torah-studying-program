@@ -753,7 +753,7 @@ async function selectSet(key) {
   undoStack = []; redoStack = []; target = null;
   const lastDoc = LS.get("lastDoc");
   activeDoc = docs[lastDoc] ? lastDoc : docs.TR ? "TR" : "BY";
-  sel = 0; caret = null; dirty = false;
+  sel = 0; caret = null; dirty = false; tabPos = {}; autoSel = false;
   invalidate(); buildFilter(); renderSA(); renderAll();
   $("#segPane").scrollTop = 0; $("#saPane").scrollTop = 0;
   updateSaveState();
@@ -994,7 +994,7 @@ function updateDraftUI() {
   if (draftOwn && d) $("#draftInfo").textContent = `📖 זו טיוטה מהספר. השיוך שלך לא השתנה. לבדיקה: ${Object.values(d).reduce((n, x) => n + x.segs.filter(s => s.c).length, 0)} מקטעים`;
 }
 function showState(st) {
-  state = st; sel = 0; caret = null; target = null; filterVal = "all";
+  state = st; sel = 0; caret = null; target = null; filterVal = "all"; tabPos = {}; autoSel = false;
   invalidate(); buildFilter(); renderSA(); renderAll(); updateSaveState();
   $("#segPane").scrollTop = 0; $("#saPane").scrollTop = 0;
 }
@@ -1207,7 +1207,7 @@ function selectSeifByNumber(n) {
   if (p.nparts > 1) status(`נבחר חלק 1 של סעיף ${seifByN.get(n).label} (לסעיף יש ${p.nparts} חלקים)`, 3500);
 }
 function selectTarget(id, { scroll = true } = {}) {
-  target = id;
+  target = id; autoSel = false;
   if (!target && filterVal === "target") filterVal = "all";
   buildFilter();
   if (filterVal === "target") renderAll();   // the list itself depends on the selected part
@@ -1276,7 +1276,7 @@ function drawLinkNow() {
   grey.innerHTML = html;
 
   // the main line between the two selections: green = linked, orange = not linked yet
-  const main = g && target ? ends(sel, target) : null;
+  const main = g && target && !(autoSel && !g.targets.includes(target)) ? ends(sel, target) : null;
   for (const id of ["#llPath", "#llA", "#llB"]) $(id).style.display = main ? "" : "none";
   if (main) {
     const color = g.targets.includes(target) ? "#2e7d4f" : "#c27a00";
@@ -1374,11 +1374,25 @@ function acceptAll() {
   mutate(() => { for (const g of segs) if (!g.targets.length) { const s = suggestFor(g); if (s) { state[activeDoc].assign[g.s] = [s.id]; n++; } } return n > 0; });
   status(n ? `שויכו ${n} מקטעים לפי ההצעות (Ctrl+Z לביטול)` : "אין הצעות למקטעים שלא שויכו");
 }
+// where the user was in each tab: { key, TR|BY: { s: segment start, top: scroll } }
+let tabPos = {};
+// true after a tab switch until something is picked: the selected segment and the selected SA part were not
+// chosen together then, so no "not linked yet" line is drawn between them
+let autoSel = false;
 function switchDoc(k) {
   if (!docs[k] || k === activeDoc) return;
-  activeDoc = k; LS.set("lastDoc", k); sel = 0; caret = null; invalidate();
+  if (tabPos.key !== curKey) tabPos = { key: curKey };
+  tabPos[activeDoc] = { s: getSegs()[sel]?.s ?? 0, top: $("#segPane").scrollTop };
+  activeDoc = k; LS.set("lastDoc", k); caret = null; autoSel = true; invalidate();
+  // back to the same place; on the first visit, the first segment linked to the selected SA part
+  const was = tabPos[k], segs = getSegs();
+  sel = was ? segs.findIndex(g => was.s >= g.s && was.s < g.e) : target ? segs.findIndex(g => g.targets.includes(target)) : 0;
+  const found = sel >= 0; if (!found) sel = 0;
   if (filterVal !== "all" && !visibleIdx().length && filterVal !== "target") filterVal = "all", buildFilter();
-  renderAll(); $("#segPane").scrollTop = 0;
+  renderAll();
+  $("#segPane").scrollTop = was && found ? was.top : 0;
+  if (!was && found) scrollSel();
+  drawLinkNow();
 }
 function gotoSeg(k, start) {
   switchDoc(k);
@@ -1519,7 +1533,7 @@ function scrollSAto() {
   if (r.bottom < pr.top + 60 || r.top > pr.bottom - 40) pane.scrollTop += r.top - pr.top - 60;
 }
 function selectSeg(i, { keepDom = false, noSA = false } = {}) {
-  const old = sel; sel = i;
+  const old = sel; sel = i; autoSel = false;
   const g = getSegs()[i];
   if (caret != null && !(g && caret > g.s && caret < g.e)) caret = null;
   if (keepDom) {
