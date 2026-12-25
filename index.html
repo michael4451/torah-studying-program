@@ -149,6 +149,7 @@
   @media (hover: hover) { .sugg:hover { background: var(--accent-soft); } }
   .warnmark { color: var(--warn); font-weight: 700; cursor: help; }
   /* the ready-made draft of a siman (drafts.json) */
+  .din.extra b { font-weight: 600; color: var(--accent); }
   .din { font-size: 13px; color: var(--muted); padding: 0 0 3px; }
   .chk { font: inherit; font-size: 12.5px; text-align: start; border: 1px solid var(--warn); border-radius: 8px; padding: 2px 9px; margin: 0 0 4px; color: var(--warn); background: none; cursor: pointer; display: block; white-space: normal; max-width: 100%; }
   #draftRow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; padding: 7px var(--sideGap); border-bottom: 1px solid var(--line); background: var(--accent-soft); font-size: 14px; }
@@ -565,7 +566,7 @@
   </table>
   <p>לחיצה על מקטע משויך שמופיע מתחת לחלק בשו"ע קופצת אליו. <span class="warnmark">↺</span> = שויך לחלק מוקדם יותר מהמקטע שלפניו (לבדיקה).</p>
   <h3>טיוטה מהספר</h3>
-  <p>בסימנים שיש להם טיוטה מוכנה מופיע למעלה הכפתור <b>📖 טיוטה מהספר</b>. הטור מחולק בה לפי מפתח הסימנים, והשיוך לפי אותיות הסעיפים שבספר. הצפייה בה לא משנה את השיוך שלך. <b>✔ אמץ את הטיוטה</b> הופך אותה לשיוך שלך, ואז אפשר לתקן. מקטעים עם ⚠ כדאי לבדוק (יש גם סינון "רק לבדיקה"). השיוך שהיה קודם נשמר, ומוחזר ב-☰ קבצים.</p>
+  <p>בסימנים שיש להם טיוטה מוכנה מופיע למעלה הכפתור <b>📖 טיוטה מהספר</b>. הטור מחולק בה לפי מפתח הסימנים, והשיוך לפי אותיות הסעיפים שבספר ולפי התוכן. בבית יוסף מסומן <b>דין שנוסף בבית יוסף</b> כשהמפתח מונה את הדין שם ולא בטור. הצפייה בה לא משנה את השיוך שלך. <b>✔ אמץ את הטיוטה</b> הופך אותה לשיוך שלך, ואז אפשר לתקן. מקטעים עם ⚠ כדאי לבדוק (יש גם סינון "רק לבדיקה"). השיוך שהיה קודם נשמר, ומוחזר ב-☰ קבצים.</p>
   <h3>במכשיר מגע (אייפד)</h3>
   <p>נגיעה בטקסט בוחרת, בדיוק כמו לחיצה. לפיצול מקטע: הפעל <b>✂ מצב פיצול</b>, גע במקום החיתוך (יופיע ✂; נגיעה במקום אחר מזיזה אותו), ולחץ <b>✔ חתוך כאן</b> למעלה. אפשר להמשיך לחתוך; נגיעה נוספת ב-✂ מצב פיצול מכבה את המצב. מיזוג – בכפתורי "מזג".</p>
   <h3>שמירה וגיבוי</h3>
@@ -1401,7 +1402,7 @@ function cardHtml(g, segs) {
   if (mine.length) for (let j = g.i - 1; j >= 0; j--) { const ps = ord(segs[j].targets); if (ps.length) { if (Math.max(...mine) < Math.min(...ps)) head += ` <span class="warnmark" title="שויך לחלק מוקדם יותר מהמקטע שלפניו – לבדוק">↺</span>`; break; } }
   head += `<span class="tools"><button data-act="mergePrev" title="Backspace">מזג ↑</button><button data-act="mergeNext">מזג ↓</button><button data-act="clear" title="Delete">נקה שיוך</button></span>`;
   const dr = draftSeg(g);
-  const din = (dr?.t ? `<div class="din">${esc(dr.t)}</div>` : "") + (needsCheck(g) ? `<button class="chk" title="לחיצה מסמנת שבדקת את המקטע הזה">⚠ לבדיקה: ${esc(dr.c)} · סמן שנבדק</button>` : "");
+  const din = (dr?.t ? `<div class="din${activeDoc === "BY" ? " extra" : ""}">${activeDoc === "BY" ? "<b>דין שנוסף בבית יוסף:</b> " : ""}${esc(dr.t)}</div>` : "") + (needsCheck(g) ? `<button class="chk" title="לחיצה מסמנת שבדקת את המקטע הזה">⚠ לבדיקה: ${esc(dr.c)} · סמן שנבדק</button>` : "");
   const h = g.targets.length ? hue(nOf(g.targets[0])) : 0;
   const cls = `seg${isSel ? " sel" : ""}${g.targets.length ? "" : " unassigned"}${target && g.targets.includes(target) ? " linked" : ""}`;
   return `<div class="${cls}" data-i="${g.i}" style="--h:${h}"><div class="seg-head">${head}</div>${din}<div class="seg-body">${body}</div></div>`;
