@@ -148,6 +148,11 @@
   .sugg { border: 1px solid var(--sugg-bd); border-radius: 999px; padding: 1px 8px; color: var(--sugg-fg); cursor: pointer; font-size: 12.5px; }
   @media (hover: hover) { .sugg:hover { background: var(--accent-soft); } }
   .warnmark { color: var(--warn); font-weight: 700; cursor: help; }
+  /* the ready-made draft of a siman (drafts.json) */
+  .din { font-size: 13px; color: var(--muted); padding: 0 0 3px; }
+  .chk { font: inherit; font-size: 12.5px; text-align: start; border: 1px solid var(--warn); border-radius: 8px; padding: 2px 9px; margin: 0 0 4px; color: var(--warn); background: none; cursor: pointer; display: block; white-space: normal; max-width: 100%; }
+  #draftRow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; padding: 7px var(--sideGap); border-bottom: 1px solid var(--line); background: var(--accent-soft); font-size: 14px; }
+  #draftRow[hidden] { display: none; }
   .seg-body { font-family: var(--text-font); font-size: calc(19px * var(--textScale, 1)); line-height: 1.75; white-space: pre-wrap; cursor: text; }
   .caret {
     display: inline-block; width: 0; height: 1.25em; vertical-align: -0.25em;
@@ -498,6 +503,9 @@
     <button id="btnCut" hidden disabled title="חיתוך במקום שסומן ב-✂ (Enter)">✔ חתוך כאן</button>
   </div>
   <div class="group">
+    <button id="btnDraft" hidden title="חלוקה ושיוך מוכנים לסימן הזה, לפי מפתח הסימנים ואותיות הסעיפים בספר">📖 טיוטה מהספר</button>
+  </div>
+  <div class="group">
     <select id="filterSelect" title="סינון מקטעים"></select>
     <label title="אחרי שיוך עבור אוטומטית למקטע הבא"><input type="checkbox" id="chkAdvance"> התקדם אוטומטית</label>
   </div>
@@ -512,6 +520,7 @@
   <span id="saveState"></span>
   <div id="progress"></div>
 </header>
+<div id="draftRow" hidden><span id="draftInfo"></span><button id="btnDraftUse">✔ אמץ את הטיוטה</button><button id="btnDraftBack">חזרה לשיוך שלי</button></div>
 <div id="linkRow"><div id="linkBar"><span class="lb" id="lbSeg"></span><span>⟷</span><span class="lb" id="lbSa"></span><button id="btnLink" title="רווח">🔗 שייך</button></div></div>
 <main>
   <section id="segPane">
@@ -555,6 +564,8 @@
     <tr><td><kbd>Ctrl+Z</kbd> <kbd>Ctrl+Y</kbd></td><td>בטל / חזור – על כל פעולה, כולל פיצולים, מיזוגים וחלוקת סעיפים.</td></tr>
   </table>
   <p>לחיצה על מקטע משויך שמופיע מתחת לחלק בשו"ע קופצת אליו. <span class="warnmark">↺</span> = שויך לחלק מוקדם יותר מהמקטע שלפניו (לבדיקה).</p>
+  <h3>טיוטה מהספר</h3>
+  <p>בסימנים שיש להם טיוטה מוכנה מופיע למעלה הכפתור <b>📖 טיוטה מהספר</b>. הטור מחולק בה לפי מפתח הסימנים, והשיוך לפי אותיות הסעיפים שבספר. הצפייה בה לא משנה את השיוך שלך. <b>✔ אמץ את הטיוטה</b> הופך אותה לשיוך שלך, ואז אפשר לתקן. מקטעים עם ⚠ כדאי לבדוק (יש גם סינון "רק לבדיקה"). השיוך שהיה קודם נשמר, ומוחזר ב-☰ קבצים.</p>
   <h3>במכשיר מגע (אייפד)</h3>
   <p>נגיעה בטקסט בוחרת, בדיוק כמו לחיצה. לפיצול מקטע: הפעל <b>✂ מצב פיצול</b>, גע במקום החיתוך (יופיע ✂; נגיעה במקום אחר מזיזה אותו), ולחץ <b>✔ חתוך כאן</b> למעלה. אפשר להמשיך לחתוך; נגיעה נוספת ב-✂ מצב פיצול מכבה את המצב. מיזוג – בכפתורי "מזג".</p>
   <h3>שמירה וגיבוי</h3>
@@ -572,6 +583,7 @@
     <button id="btnImport">📂 טעינה מקובץ</button><span class="note">שיוכים מקובץ גיבוי (גם ממכשיר אחר). לכל סימן נשמרת הגרסה החדשה יותר.</span>
     <button id="btnExport">⬇ ייצוא טקסטים</button><span class="note">קבצי טקסט של הסימן הנוכחי, מחולקים לפי סעיפים.</span>
     <button id="btnReset">✨ התחל מחדש</button><span class="note">מוחק את השיוך של הסימן הנוכחי ומתחיל מאפס (אפשר לבטל ב-↶).</span>
+    <button id="btnDraftOld" hidden>↩ החזר את השיוך שהיה לפני הטיוטה</button>
     <button id="btnOffline">⬇ הורד את כל הטקסטים</button><span class="note"><span id="offlineInfo"></span><div id="offlineBar"><i></i></div></span>
   </div>
   <p class="note" id="storageInfo" style="color:var(--muted);font-size:13px"></p>
@@ -735,6 +747,7 @@ async function selectSet(key) {
   saHash = hash(seifim.map(s => s.n + ":" + s.text).join("|"));
   comm = {};
   for (const [k] of COMM_BOOKS) comm[k] = texts[k] != null ? parseBySeif(texts[k]).map : new Map();
+  draftOwn = null;
   state = await loadMapping(key);
   undoStack = []; redoStack = []; target = null;
   const lastDoc = LS.get("lastDoc");
@@ -947,6 +960,73 @@ function resetMapping() {
   status("השיוך של הסימן הזה אופס (↶ בטל מחזיר אותו)", 4000);
 }
 
+/* ---- ready-made drafts (drafts.json, built by build-drafts.js from the marks printed in the book) ----
+   Looking at a draft never touches the user's own mapping: that one waits in draftOwn, and nothing is saved
+   until "אמץ". What it replaces then is kept on the device ("draftOld:<siman>"). */
+let DRAFTS = {}, draftOwn = null;
+async function loadDrafts() {
+  try { const r = await fetch("drafts.json"); if (r.ok) DRAFTS = await r.json(); } catch (e) { console.warn(e); }
+}
+function draftOf() {   // only if it was made for exactly these texts
+  const d = DRAFTS[curKey];
+  return d && Object.keys(d).every(k => docs[k] && d[k].hash === docs[k].hash && d[k].length === docs[k].body.length) ? d : null;
+}
+const draftMarks = () => LS.get("drafts") || {};   // { siman: { used: 1, ok: ["BY:120", …] } }
+function setDraftMark(fn) { const all = draftMarks(); fn(all[curKey] ||= { ok: [] }); LS.set("drafts", all); }
+const draftShown = () => !!draftOwn || !!draftMarks()[curKey]?.used;
+let draftSegMemo = null;
+function draftSeg(g) {
+  if (!draftShown()) return null;
+  const d = draftOf()?.[activeDoc]; if (!d) return null;
+  if (draftSegMemo?.d !== d) draftSegMemo = { d, m: new Map(d.segs.map(x => [x.s, x])) };
+  return draftSegMemo.m.get(g.s) || null;
+}
+const needsCheck = g => { const x = draftSeg(g); return !!x?.c && !draftMarks()[curKey]?.ok?.includes(activeDoc + ":" + g.s); };
+function updateDraftUI() {
+  const d = state && draftOf();
+  $("#btnDraft").hidden = !d || !!draftOwn;
+  $("#draftRow").hidden = !draftOwn;
+  $("#btnDraftOld").hidden = !curKey || !LS.get("draftOld:" + curKey);
+  if (draftOwn && d) $("#draftInfo").textContent = `📖 זו טיוטה מהספר. השיוך שלך לא השתנה. לבדיקה: ${Object.values(d).reduce((n, x) => n + x.segs.filter(s => s.c).length, 0)} מקטעים`;
+}
+function showState(st) {
+  state = st; sel = 0; caret = null; target = null; filterVal = "all";
+  invalidate(); buildFilter(); renderSA(); renderAll(); updateSaveState();
+  $("#segPane").scrollTop = 0; $("#saPane").scrollTop = 0;
+}
+async function openDraft() {
+  const key = curKey; await flushSave();
+  const d = draftOf(); if (!d || draftOwn || key !== curKey) return;
+  draftOwn = { state, undoStack, redoStack }; undoStack = []; redoStack = [];
+  const st = emptyState();
+  for (const k of Object.keys(d)) st[k] = { cuts: d[k].segs.map(x => x.s).filter(s => s > 0), assign: Object.fromEntries(d[k].segs.filter(x => x.n.length).map(x => [x.s, x.n.map(n => n + ".0")])) };
+  showState(st);
+}
+function closeDraft() {
+  if (!draftOwn) return;
+  const o = draftOwn; draftOwn = null; undoStack = o.undoStack; redoStack = o.redoStack;
+  showState(o.state);
+}
+const assignedCount = st => ["TR", "BY"].reduce((n, k) => n + Object.keys(st[k]?.assign || {}).length, 0);
+function useDraft() {
+  if (!draftOwn) return;
+  const had = assignedCount(draftOwn.state), st = state;
+  if (had && !confirm(`בסימן הזה כבר שייכת ${had} מקטעים. להחליף אותם בטיוטה?\n(השיוך הקודם נשמר במכשיר, ואפשר להחזיר אותו ב-☰ קבצים)`)) return;
+  if (had) LS.set("draftOld:" + curKey, { sa: saHash, st: draftOwn.state });
+  setDraftMark(m => { m.used = 1; });
+  closeDraft();
+  mutate(() => { for (const k of Object.keys(state)) delete state[k]; Object.assign(state, structuredClone(st)); }, { sa: true });
+  status("הטיוטה היא עכשיו השיוך שלך. אפשר לתקן בה הכול", 4000);
+}
+function restoreBeforeDraft() {
+  const o = LS.get("draftOld:" + curKey); if (!o || !state) return;
+  if (o.sa !== saHash) return status("הטקסט השתנה מאז, אי אפשר להחזיר את השיוך הקודם", 5000);
+  if (!confirm("להחזיר את השיוך שהיה בסימן הזה לפני הטיוטה?\n(אפשר לבטל אחר כך ב-↶ בטל)")) return;
+  target = null;
+  mutate(() => { for (const k of Object.keys(state)) delete state[k]; Object.assign(state, structuredClone(o.st)); }, { sa: true });
+  $("#menuDlg").close(); status("השיוך הקודם חזר");
+}
+
 /* ---- using the app with no internet: keep every data file on the device ---- */
 const DATA_CACHE = "tb-data";
 const allChunkUrls = () => [...Object.values(INDEX.parts).flatMap(p => Object.values(p.chunks)), ...(INDEX.exams ? [INDEX.exams] : [])].map(f => "data/" + f);
@@ -1079,6 +1159,7 @@ function restore(snap) {
 }
 function mutate(fn, { sa = false } = {}) {
   if (!state) return false;
+  if (draftOwn) { status("זו רק תצוגה של הטיוטה. כדי לשנות בה, לחץ קודם ✔ אמץ את הטיוטה", 4000); return false; }
   const before = snapshot();
   state = structuredClone(state); segCache = null; pieceCache = null;
   const ok = fn();
@@ -1099,6 +1180,7 @@ function visibleIdx() {
   const segs = getSegs();
   if (filterVal === "all") return segs.map(g => g.i);
   if (filterVal === "un") return segs.filter(g => !g.targets.length).map(g => g.i);
+  if (filterVal === "check") return segs.filter(needsCheck).map(g => g.i);
   if (filterVal === "target") return segs.filter(g => target && g.targets.includes(target)).map(g => g.i);
   const n = +filterVal; return segs.filter(g => g.targets.some(id => nOf(id) === n)).map(g => g.i);
 }
@@ -1318,9 +1400,11 @@ function cardHtml(g, segs) {
   const mine = ord(g.targets);
   if (mine.length) for (let j = g.i - 1; j >= 0; j--) { const ps = ord(segs[j].targets); if (ps.length) { if (Math.max(...mine) < Math.min(...ps)) head += ` <span class="warnmark" title="שויך לחלק מוקדם יותר מהמקטע שלפניו – לבדוק">↺</span>`; break; } }
   head += `<span class="tools"><button data-act="mergePrev" title="Backspace">מזג ↑</button><button data-act="mergeNext">מזג ↓</button><button data-act="clear" title="Delete">נקה שיוך</button></span>`;
+  const dr = draftSeg(g);
+  const din = (dr?.t ? `<div class="din">${esc(dr.t)}</div>` : "") + (needsCheck(g) ? `<button class="chk" title="לחיצה מסמנת שבדקת את המקטע הזה">⚠ לבדיקה: ${esc(dr.c)} · סמן שנבדק</button>` : "");
   const h = g.targets.length ? hue(nOf(g.targets[0])) : 0;
   const cls = `seg${isSel ? " sel" : ""}${g.targets.length ? "" : " unassigned"}${target && g.targets.includes(target) ? " linked" : ""}`;
-  return `<div class="${cls}" data-i="${g.i}" style="--h:${h}"><div class="seg-head">${head}</div><div class="seg-body">${body}</div></div>`;
+  return `<div class="${cls}" data-i="${g.i}" style="--h:${h}"><div class="seg-head">${head}</div>${din}<div class="seg-body">${body}</div></div>`;
 }
 function renderSegs() {
   const list = $("#segList");
@@ -1398,7 +1482,7 @@ function renderProgress() {
 }
 function buildFilter() {
   const f = $("#filterSelect");
-  f.innerHTML = `<option value="all">כל המקטעים</option><option value="un">רק לא-משויכים</option>` + (target ? `<option value="target">רק המשויכים ל־${esc(pLabel(target))}</option>` : "") +
+  f.innerHTML = `<option value="all">כל המקטעים</option><option value="un">רק לא-משויכים</option>` + (draftShown() && draftOf() ? `<option value="check">רק לבדיקה (מהטיוטה)</option>` : "") + (target ? `<option value="target">רק המשויכים ל־${esc(pLabel(target))}</option>` : "") +
     seifim.map(s => `<option value="${s.n}">רק ${s.n ? "סעיף " + esc(s.label) : "כללי"}</option>`).join("");
   if (![...f.options].some(o => o.value === filterVal)) filterVal = "all";
   f.value = filterVal;
@@ -1412,7 +1496,7 @@ function renderAll() {
   if (caret != null && !getSegs().some(g => caret > g.s && caret < g.e)) caret = null;
   updateCutBtn();
   const pane = $("#segPane"), top = pane.scrollTop;
-  renderTabs(); renderSegs(); updateSA(); renderProgress();
+  renderTabs(); renderSegs(); updateSA(); renderProgress(); updateDraftUI();
   pane.scrollTop = top;
 }
 function scrollSel() {
@@ -1464,6 +1548,7 @@ $("#segList").addEventListener("click", e => {
     else if (act === "clear") assign([], { advance: false });
     return;
   }
+  if (e.target.closest(".chk")) { const g = getSegs()[i]; setDraftMark(m => { (m.ok ||= []).push(activeDoc + ":" + g.s); }); renderAll(); return; }
   const sugg = e.target.closest(".sugg");
   if (sugg) { selectSeg(i, { noSA: true }); selectTarget(sugg.dataset.id); return; }
   const chip = e.target.closest(".chip[data-id]");
@@ -1591,12 +1676,14 @@ $("#btnNextSet").onclick = () => stepSet(1);
 for (const b of document.querySelectorAll(".tab")) b.onclick = () => switchDoc(b.dataset.doc);
 $("#btnUndo").onclick = undo;
 $("#btnRedo").onclick = redo;
-$("#btnMenu").onclick = () => { updateMenu(); $("#menuDlg").showModal(); };
+$("#btnMenu").onclick = () => { closeDraft();   // backup, export and reset work on the user's own mapping
+  updateMenu(); $("#menuDlg").showModal(); };
 $("#btnBackup").onclick = backupAll;
 $("#btnImport").onclick = () => $("#importFile").click();
 $("#importFile").onchange = async e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) { $("#menuDlg").close(); await importFiles(f); } };
 $("#btnExport").onclick = exportAll;
 $("#btnReset").onclick = resetMapping;
+$("#btnDraft").onclick = openDraft; $("#btnDraftBack").onclick = closeDraft; $("#btnDraftUse").onclick = useDraft; $("#btnDraftOld").onclick = restoreBeforeDraft;
 $("#btnOffline").onclick = downloadAllTexts;
 $("#btnHelp").onclick = () => $("#helpDlg").showModal();
 /* size of the TR/BY and SA texts: 70%–200% */
@@ -2273,7 +2360,7 @@ appVersion().then(v => { if (v) for (const b of document.querySelectorAll(".refr
    memorization progress is merged (each mishnah keeps its latest practice). */
 const SYNC_HOME = "https://torah.129-159-137-169.sslip.io";
 const SYNC_API = /(^|\.)sslip\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "/api" : SYNC_HOME + "/api";
-const SYNC_SETTINGS = ["theme", "textScale", "track", "studyShow", "spanMapped", "exTopic", "exSession", "library"];
+const SYNC_SETTINGS = ["theme", "textScale", "track", "studyShow", "spanMapped", "exTopic", "exSession", "library", "drafts"];
 let syncApplying = false, syncRunning = null, syncAgain = false, syncTimer = null, syncSeq = 0;
 const syncInfo = { state: "off", at: LS.get("syncAt") || 0, err: "" };
 const syncKey = () => LS.get("syncKey") || "";
@@ -2501,6 +2588,7 @@ syncUI();
     });
   }
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  loadDrafts().then(() => { if (state) renderAll(); });
   try { await loadIndex(); }
   catch (e) {
     $("#segList").innerHTML = `<div class="empty">לא ניתן לטעון את רשימת הטקסטים (${esc(e.message)}).<br>אם הקובץ נפתח ישירות מהמחשב – יש לפתוח אותו דרך האתר.</div>`;

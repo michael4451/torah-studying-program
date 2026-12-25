@@ -3,10 +3,10 @@
    - The texts are kept in the "tb-data" cache. Their file names change whenever their content changes,
      so a stored copy is always correct. The page fills this cache (each siman opened, or "download all").
    VERSION is set by build-web.js. */
-const VERSION = "ceb93cc42fc6";
+const VERSION = "489030608d45";
 const APP_CACHE = "tb-app-" + VERSION;
 const DATA_CACHE = "tb-data";
-const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./data/index.json",
+const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./data/index.json", "./drafts.json",
   "./shinun/index.html", "./shinun/app.js", "./shinun/catalog.js", "./shinun/styles.css",
   "./library/index.html", "./library/app.js", "./library/catalog.js", "./library/styles.css",
   "./library/fonts/Mekorot-Vilna.ttf", "./library/fonts/Mekorot-Vilna-Bold.ttf", "./library/fonts/Noto-Rashi.ttf"];
