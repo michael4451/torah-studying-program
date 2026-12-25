@@ -251,6 +251,8 @@
   #spanMapBtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
   #viewSpan.mapped .sp-seg:not(.sp-map) { opacity: .32; }
   .sp-seg.sp-map { background: var(--ok); top: 1px; bottom: 1px; z-index: 1; }
+  .sp-seg.sp-map.part { opacity: .5; }
+  .sp-legend i.sp-map.part { opacity: .5; }
   .sp-legend i.sp-map { background: var(--ok); }
   .sp-done { color: var(--ok); font-weight: 700; }
   body[data-view="gspan"] #viewGspan { display: flex; }
@@ -347,6 +349,7 @@
   .sgrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
   .sgrid .gl { width: 100%; font-size: 13px; color: var(--muted); margin-top: 4px; }
   .sch { min-width: 3.2em; padding: 4px 6px; font-size: 14px; text-align: center; }
+  .sch.part { border-color: var(--ok); box-shadow: inset 0 -4px 0 var(--ok); }
   .sch.done { background: var(--ok); color: #fff; border-color: var(--ok); }
   /* exam questions */
   #viewExams select { max-width: 210px; }
@@ -404,7 +407,7 @@
   <div class="vbar">
     <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>פריסת החומר</h1><span class="group spSwitch" title="פריסה בשולחן ערוך או בגמרא"><button data-go="span" aria-pressed="true">⚖️ שולחן ערוך</button><button data-go="gspan" aria-pressed="false">📚 גמרא</button></span>
     <label>מסלול: <select id="spanTrack"></select></label>
-    <button id="spanMapBtn" aria-pressed="false" title="מסמן בירוק את הסימנים ששויכו במכשיר הזה">🔗 הצג שיוכים</button>
+    <button id="spanMapBtn" aria-pressed="false" title="מסמן בירוק את הסימנים ששויכו, ובירוק בהיר את אלה שבתהליך">🔗 הצג שיוכים</button>
     <span class="sp"></span>
     <button data-go="topics" title="רשימת הנושאים והסימנים">📚 חומר הבחינות</button>
   </div>
@@ -456,7 +459,7 @@
 <div id="viewStudy" class="view">
   <div class="vbar">
     <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button><h1>לימוד</h1>
-    <span class="group"><select id="stPart" title="חלק בשולחן ערוך"></select><button id="stPrev" title="הסימן הקודם">→</button><select id="stSet" title="סימן (✓ = יש בו שיוך)"></select><button id="stNext" title="הסימן הבא">←</button></span>
+    <span class="group"><select id="stPart" title="חלק בשולחן ערוך"></select><button id="stPrev" title="הסימן הקודם">→</button><select id="stSet" title="סימן (✓ = כל המקטעים שויכו, ◐ = התחלת לשייך)"></select><button id="stNext" title="הסימן הבא">←</button></span>
     <span class="group" id="studyShow"><label><input type="checkbox" data-k="TR"> טור</label><label><input type="checkbox" data-k="BY"> בית יוסף</label><label><input type="checkbox" data-k="MA"> מ"א</label><label><input type="checkbox" data-k="MB"> מ"ב</label><label><input type="checkbox" data-k="SM"> סמ"ע</label><label><input type="checkbox" data-k="SK"> ש"ך</label><label><input type="checkbox" data-k="TZ"> ט"ז</label><label><input type="checkbox" data-k="HM"> ח"מ</label><label><input type="checkbox" data-k="BS"> ב"ש</label><label><input type="checkbox" data-k="PT"> פ"ת</label></span>
     <span class="group" title="גודל הטקסט"><button class="fontDown" aria-label="הקטנת הטקסט">א−</button><button class="fontUp" aria-label="הגדלת הטקסט">א+</button></span>
     <button id="stToMap" title="פתיחת הסימן במסך השיוך">🔗 לשיוך</button>
@@ -488,7 +491,7 @@
     <button class="homeBtn" data-go="home" title="מסך ראשי">⌂</button><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button>
     <select id="partSelect" title="חלק בשולחן ערוך"></select>
     <button id="btnPrevSet" title="הסימן הקודם">→</button>
-    <select id="setSelect" title="סימן (✓ = יש בו שיוך)"></select>
+    <select id="setSelect" title="סימן (✓ = כל המקטעים שויכו, ◐ = התחלת לשייך)"></select>
     <button id="btnNextSet" title="הסימן הבא">←</button>
   </div>
   <div class="group">
@@ -668,7 +671,7 @@ const suggCache = new Map();
 const setKey = (p, n) => `P-${p}_S-${n}`;
 function setOptionText(st) {
   const miss = ["TR", "BY"].filter(x => !st.books.includes(x)).map(x => DOC_NAMES[x]);
-  return `${hebLabel(st.n)} (${st.n})${savedKeys.has(st.key) ? " ✓" : ""}${miss.length ? " – חסר " + miss.join(", ") : ""}`;
+  return `${hebLabel(st.n)} (${st.n})${{ d: " ✓", p: " ◐" }[mapStat[st.key]] || ""}${miss.length ? " – חסר " + miss.join(", ") : ""}`;
 }
 async function loadIndex() {
   const r = await fetch("data/index.json");
@@ -688,11 +691,30 @@ function refreshSetSelect(part) {
   if (curKey && sets[curKey]?.part === +part) $("#setSelect").value = curKey;
   return list.map(x => x.key);
 }
-function markSaved(key) {
-  if (savedKeys.has(key)) return;
-  savedKeys.add(key);
-  const o = $("#setSelect").querySelector(`option[value="${key}"]`); if (o) o.textContent = setOptionText(sets[key]);
+/* How far each saved siman is: "d" = every section is assigned, "p" = some are, "n" = none (only cuts, or an undone change).
+   A section that fits no seif (by the draft) counts once its ⚠ was marked as checked. Kept in LS so the list shows at once. */
+let mapStat = LS.get("mapStat") || {};
+function statOf(key, rec) {
+  let all = 0, linked = 0, ok = 0;
+  const marks = LS.get("drafts")?.[key]?.ok || [];
+  for (const [k, d] of Object.entries(rec?.docs || {})) for (const s of d.segments || []) {
+    all++;
+    if ((s.targets || s.seifim || []).length) { linked++; ok++; }
+    else if (marks.includes(k + ":" + s.start) && DRAFTS[key]?.[k]?.segs.some(x => x.s === s.start && !x.n.length)) ok++;
+  }
+  return !linked ? "n" : ok === all ? "d" : "p";
 }
+function markSaved(key, rec) {
+  savedKeys.add(key);
+  const v = statOf(key, rec); if (mapStat[key] === v) return;
+  mapStat = LS.get("mapStat") || {}; mapStat[key] = v; LS.set("mapStat", mapStat);
+  if (!sets[key]) return;
+  for (const o of document.querySelectorAll(`#setSelect option[value="${key}"], #stSet option[value="${key}"]`)) o.textContent = setOptionText(sets[key]);
+}
+async function fillMapStat(redo = []) {   // simanim saved before this was kept, or whose check marks came from another device
+  for (const key of savedKeys) if (!mapStat[key] || redo.includes(key)) try { markSaved(key, await mapGet(key)); } catch (e) { console.error(e); }
+}
+const statKeys = v => Object.keys(mapStat).filter(k => mapStat[k] === v && savedKeys.has(k));
 // the texts of one siman: from the data file holding it (kept on the device after the first time)
 const chunkMemo = new Map();
 function chunkUrl(st) { return "data/" + INDEX.parts[st.part].chunks[Math.floor(st.n / INDEX.chunkSize)]; }
@@ -849,7 +871,7 @@ async function saveNow() {
   if (!curKey || !state || !dirty) return;
   const key = curKey, rec = mappingFromState();
   dirty = false;
-  try { await (saving = mapPut(key, rec)); markSaved(key); syncMark("map:" + key); }
+  try { await (saving = mapPut(key, rec)); markSaved(key, rec); syncMark("map:" + key); }
   catch (e) { console.error(e); dirty = true; status("שגיאה בשמירה במכשיר: " + e.message, 8000); }
   saving = null; updateSaveState();
 }
@@ -913,7 +935,7 @@ async function importFiles(fileList) {
     if (!sets[m.set]) { unknown++; continue; }
     const cur = await mapGet(m.set);
     if (cur && (cur.savedAt || "") >= (m.savedAt || "")) { older++; continue; }
-    await mapPut(m.set, m); markSaved(m.set); syncMark("map:" + m.set); added++;
+    await mapPut(m.set, m); markSaved(m.set, m); syncMark("map:" + m.set); added++;
     if (m.set === curKey) reloadCur = true;
   }
   if (reloadCur) await selectSet(curKey);
@@ -1082,7 +1104,7 @@ async function updateMenu() {
   $("#btnMenu").classList.toggle("warn", savedKeys.size > 0 && (!lb || Date.now() - lb > 7 * 864e5));
   if (navigator.storage?.estimate) {
     const e = await navigator.storage.estimate();
-    $("#storageInfo").textContent = `נפח בשימוש במכשיר: ${(e.usage / 1048576).toFixed(0)} MB · סימנים עם שיוך: ${savedKeys.size}`;
+    $("#storageInfo").textContent = `נפח בשימוש במכשיר: ${(e.usage / 1048576).toFixed(0)} MB · סימנים שויכו: ${statKeys("d").length} · בתהליך: ${statKeys("p").length}`;
   }
 }
 
@@ -1567,7 +1589,7 @@ $("#segList").addEventListener("click", e => {
     else if (act === "clear") assign([], { advance: false });
     return;
   }
-  if (e.target.closest(".chk")) { const g = getSegs()[i]; setDraftMark(m => { (m.ok ||= []).push(activeDoc + ":" + g.s); }); renderAll(); return; }
+  if (e.target.closest(".chk")) { const g = getSegs()[i]; setDraftMark(m => { (m.ok ||= []).push(activeDoc + ":" + g.s); }); if (!draftOwn && savedKeys.has(curKey)) markSaved(curKey, mappingFromState()); renderAll(); return; }
   const sugg = e.target.closest(".sugg");
   if (sugg) { selectSeg(i, { noSA: true }); selectTarget(sugg.dataset.id); return; }
   const chip = e.target.closest(".chip[data-id]");
@@ -1822,7 +1844,7 @@ window.sapSetting = (k, v) => { if (k === "library") LS.set(k, v); };   // the r
 document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
 
 function renderHome() {
-  if (curKey && sets[curKey]) $("#homeMapInfo").textContent = `ממשיך מ${sets[curKey].label} · ${savedKeys.size} סימנים שויכו`;
+  if (curKey && sets[curKey]) $("#homeMapInfo").textContent = `ממשיך מ${sets[curKey].label} · ${statKeys("d").length} סימנים שויכו${statKeys("p").length ? ` · ${statKeys("p").length} בתהליך` : ""}`;
   const showEx = (nq, nSes, first, last) => { $("#homeExamsInfo").textContent = `${nq.toLocaleString("he-IL")} שאלות מ-${nSes} מועדים (${first} – ${last}), לפי נושא ומועד`; };
   const xi = INDEX?.examsInfo;   // counts written by build-web.js – no need to load every question at startup
   if (xi) showEx(xi.nq, xi.nSes, xi.first, xi.last);
@@ -1840,7 +1862,7 @@ function renderTopics() {
   else loadExams().then(() => { if (view === "topics") renderTopics(); }).catch(() => {});
   const open = new Set([...document.querySelectorAll("#topicList details.tsim[open]")].map(d => d.dataset.t));
   $("#topicList").innerHTML = TOPICS.map(t => {
-    const sims = topicSimanim(t), done = sims.filter(x => savedKeys.has(x.key)).length;
+    const sims = topicSimanim(t), done = sims.filter(x => mapStat[x.key] === "d").length, part = sims.filter(x => mapStat[x.key] === "p").length;
     const badges = [];
     if (TRACKS.yy.req.includes(t.id)) badges.push(`<span class="badge req">חובה ליורה יורה</span>`);
     for (const k of ["moshav", "ezori", "ir"]) if (TRACKS[k].req.includes(t.id)) badges.push(`<span class="badge${k === tk ? " req" : ""}">רב ${TRACKS[k].short}</span>`);
@@ -1853,14 +1875,14 @@ function renderTopics() {
     for (const x of sims) {
       if (x.group !== lastG && t.groups.length > 1) grid += `<div class="gl">${esc(x.group.label || partName(x.part))}</div>`;
       lastG = x.group;
-      grid += `<button class="sch${savedKeys.has(x.key) ? " done" : ""}" data-key="${x.key}"${sets[x.key] ? "" : " disabled title=\"הטקסט של הסימן הזה חסר\""}>${hebLabel(x.n)}</button>`;
+      grid += `<button class="sch${{ d: " done", p: " part" }[mapStat[x.key]] || ""}" data-key="${x.key}"${sets[x.key] ? "" : " disabled title=\"הטקסט של הסימן הזה חסר\""}>${hebLabel(x.n)}</button>`;
     }
     return `<div class="topic${inTrack ? "" : " dim"}">
       <h2><span class="num">${t.num}.</span>${esc(t.name)}${tr.elective && !tr.req.includes(t.id) ? ` <span class="badge">לבחירה</span>` : ""}</h2>
       ${t.scope ? `<div class="scope">${esc(t.scope)}</div>` : ""}
       <div class="badges">${badges.join("")}</div>
       ${rows}${t.comm ? `<div class="trow"><span class="k">מפרשים</span><span>${comm(t.comm)}</span></div>` : ""}
-      <div class="tprog"><span>שויכו ${done} מתוך ${sims.length} סימנים</span><span class="bar"><i style="width:${100 * done / sims.length}%"></i></span></div>
+      <div class="tprog"><span>שויכו ${done} מתוך ${sims.length} סימנים${part ? ` · ◐ ${part} בתהליך` : ""}</span><span class="bar"><i style="width:${100 * done / sims.length}%"></i></span></div>
       <details class="tsim" data-t="${t.id}"${open.has(t.id) ? " open" : ""}><summary>הסימנים (${sims.length}) – לחיצה פותחת בשיוך</summary><div class="sgrid">${grid}</div></details>
       <div class="tbtns"><button data-exams="${t.id}">📝 שאלות מבחינות${exCount[t.id] ? ` (${exCount[t.id]} בחינות)` : ""}</button></div>
     </div>`;
@@ -1960,12 +1982,13 @@ function spOverlay(all, tk) {
   const on = !!LS.get("spanMapped");
   $("#spanMapBtn").setAttribute("aria-pressed", on); $("#viewSpan").classList.toggle("mapped", on);
   if (!on) return;
-  const mapped = p => [...savedKeys].map(k => k.match(/^P-(\d+)_S-(\d+)$/)).filter(m => m && +m[1] === p).map(m => +m[2]).sort((a, b) => a - b);
+  const mapped = (p, v = "d") => statKeys(v).map(k => k.match(/^P-(\d+)_S-(\d+)$/)).filter(m => m && +m[1] === p).map(m => +m[2]).sort((a, b) => a - b);
   const inMat = (r, n) => n >= r.a && n <= r.b;
   for (const lane of document.querySelectorAll("#viewSpan .sp-lane")) {
     const p = +lane.dataset.part, rs = lane.dataset.lane === "u" ? null : all.filter(r => r.part === p && r.t.id === lane.dataset.lane);
-    const nums = mapped(p).filter(n => !rs || rs.some(r => inMat(r, n)));
-    lane.insertAdjacentHTML("afterbegin", spRuns(nums).map(([a, b]) => `<span class="sp-seg sp-map" style="${spPos(p, a, b)}"></span>`).join(""));
+    const pick = v => mapped(p, v).filter(n => !rs || rs.some(r => inMat(r, n))), nums = pick("d");
+    const marks = (list, cls) => spRuns(list).map(([a, b]) => `<span class="sp-seg sp-map${cls}" style="${spPos(p, a, b)}"></span>`).join("");
+    lane.insertAdjacentHTML("afterbegin", marks(nums, "") + marks(pick("p"), " part"));
     const row = lane.closest(".sp-row"), small = row?.querySelector(".sp-name small");
     if (small && rs) { const tot = rs.reduce((a, r) => a + r.b - r.a + 1, 0); small.innerHTML = `<span class="sp-done">${nums.length}</span>/${tot}`; }
   }
@@ -1977,8 +2000,9 @@ function spOverlay(all, tk) {
     const done = mapped(p).filter(n => mat.has(n)).length; matDone += done; matAll += mat.size;
     $("#spPart" + p + " h2 span").insertAdjacentHTML("beforeend", ` · <span class="sp-done">שויכו ${done}</span>`);
   }
-  $("#spanHero").insertAdjacentHTML("beforeend", `<span>· <span class="sp-done">שויכו ${matDone} מתוך ${matAll} (${spPct(matDone, matAll || 1)})</span>${savedKeys.size > matDone ? ` · ועוד ${savedKeys.size - matDone === 1 ? "סימן אחד ששויך" : (savedKeys.size - matDone) + " סימנים ששויכו"} מחוץ ל${tk === "all" ? "חומר" : "מסלול"}` : ""}</span>`);
-  $("#spanLegend").insertAdjacentHTML("afterbegin", `<span><i class="sp-map"></i>שויך</span>`);
+  const total = statKeys("d").length, started = statKeys("p").length;
+  $("#spanHero").insertAdjacentHTML("beforeend", `<span>· <span class="sp-done">שויכו ${matDone} מתוך ${matAll} (${spPct(matDone, matAll || 1)})</span>${total > matDone ? ` · ועוד ${total - matDone === 1 ? "סימן אחד ששויך" : (total - matDone) + " סימנים ששויכו"} מחוץ ל${tk === "all" ? "חומר" : "מסלול"}` : ""}${started ? ` · ◐ ${started} בתהליך` : ""}</span>`);
+  $("#spanLegend").insertAdjacentHTML("afterbegin", `<span><i class="sp-map"></i>שויך</span><span><i class="sp-map part"></i>בתהליך</span>`);
 }
 // which siman is under the pointer, and which topic range (snapping to a range within 8px, so thin ones can be tapped)
 function spHit(lane, clientX) {
@@ -2000,7 +2024,7 @@ function spShow(lane, clientX, pin) {
   if (h.here.length) html += h.here.map(r => `<span>${esc(r.t.name)} · סימנים ${hebLabel(r.a)}${r.b !== r.a ? "–" + hebLabel(r.b) : ""}${r.note ? " (" + esc(r.note) + ")" : ""} · <b>${SP_STATE_NAME[spState(h.tk, r.t)]}</b></span>`).join(" ");
   else html += `<span class="note2">לא בחומר הבחינות</span>`;
   if (pin) spPinned = true;
-  html += savedKeys.has(key) ? `<span class="sp-done">✓ שויך</span>` : `<span class="note2">לא שויך</span>`;
+  html += mapStat[key] === "d" ? `<span class="sp-done">✓ שויך</span>` : mapStat[key] === "p" ? `<span class="sp-done">◐ בתהליך</span>` : `<span class="note2">לא שויך</span>`;
   if (sets[key]) html += `<span class="sp"></span><button data-sp-go="study" data-key="${key}">📖 לימוד</button><button data-sp-go="map" data-key="${key}">🔗 שיוך</button>`;
   $("#spanInfo").innerHTML = html;
 }
@@ -2447,7 +2471,7 @@ async function syncApply(d) {
     if (key === curKey) await flushSave();
     const cur = await mapGet(key), ct = cur ? Date.parse(cur.savedAt) || 1 : 0;
     if (d.t > ct) {
-      await mapPut(key, d.v); markSaved(key);
+      await mapPut(key, d.v); markSaved(key, d.v);
       if (key === curKey && document.body.dataset.view === "map") await selectSet(curKey);
       return 1;
     }
@@ -2469,6 +2493,7 @@ async function syncApply(d) {
         for (const [s, x] of Object.entries(d.v || {})) if (SYNC_SETTINGS.includes(s)) LS.set(s, x);
         LS.set("settingsT", d.t);
       } finally { syncApplying = false; }
+      if (d.v.drafts) await fillMapStat(Object.keys(d.v.drafts));
       if (d.v.theme && d.v.theme !== theme) { theme = d.v.theme; applyTheme(theme); }
       if (d.v.textScale && d.v.textScale !== textScale) { syncApplying = true; try { applyTextScale(d.v.textScale); } finally { syncApplying = false; } }
       return 1;
@@ -2613,6 +2638,7 @@ syncUI();
     go("map"); return;
   }
   try { savedKeys = new Set(await mapKeys()); } catch (e) { console.error(e); }
+  await fillMapStat();
   const last = LS.get("lastSet");
   const first = sets[last] ? last : sets["P-1_S-1"] ? "P-1_S-1" : Object.keys(sets)[0];
   await selectSet(first);
