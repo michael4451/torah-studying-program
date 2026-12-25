@@ -786,6 +786,8 @@ const pLabel = id => piece(id)?.label ?? id;
 function emptyState() {
   const st = { SA: { cuts: {} } };
   for (const k of ["TR", "BY"]) if (docs[k]) st[k] = { cuts: defaultCuts(docs[k].body), assign: {} };
+  const d = draftOf();   // the Tur starts divided by the simanim key, where we have it
+  if (d?.TR && st.TR) st.TR.cuts = d.TR.segs.map(x => x.s).filter(s => s > 0);
   return st;
 }
 function mappingFromState() {
@@ -977,12 +979,13 @@ function setDraftMark(fn) { const all = draftMarks(); fn(all[curKey] ||= { ok: [
 const draftShown = () => !!draftOwn || !!draftMarks()[curKey]?.used;
 let draftSegMemo = null;
 function draftSeg(g) {
-  if (!draftShown()) return null;
   const d = draftOf()?.[activeDoc]; if (!d) return null;
-  if (draftSegMemo?.d !== d) draftSegMemo = { d, m: new Map(d.segs.map(x => [x.s, x])) };
-  return draftSegMemo.m.get(g.s) || null;
+  if (draftSegMemo?.d !== d) draftSegMemo = { d, m: new Map(d.segs.map((x, i) => [x.s, { ...x, e: d.segs[i + 1]?.s ?? d.length }])) };
+  const x = draftSegMemo.m.get(g.s);
+  // the names in the Tur show in the regular view too, on segments that are still the key's own
+  return x && (draftShown() || (activeDoc === "TR" && x.e === g.e)) ? x : null;
 }
-const needsCheck = g => { const x = draftSeg(g); return !!x?.c && !draftMarks()[curKey]?.ok?.includes(activeDoc + ":" + g.s); };
+const needsCheck = g => { const x = draftShown() && draftSeg(g); return !!x?.c && !draftMarks()[curKey]?.ok?.includes(activeDoc + ":" + g.s); };
 function updateDraftUI() {
   const d = state && draftOf();
   $("#btnDraft").hidden = !d || !!draftOwn;
@@ -2589,8 +2592,7 @@ syncUI();
     });
   }
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-  loadDrafts().then(() => { if (state) renderAll(); });
-  try { await loadIndex(); }
+  try { await Promise.all([loadIndex(), loadDrafts()]); }
   catch (e) {
     $("#segList").innerHTML = `<div class="empty">לא ניתן לטעון את רשימת הטקסטים (${esc(e.message)}).<br>אם הקובץ נפתח ישירות מהמחשב – יש לפתוח אותו דרך האתר.</div>`;
     go("map"); return;
