@@ -1,4 +1,4 @@
-/* Colors and fonts follow SAP (the app this screen is part of). Dark: by the device, unless SAP's ◐ button chose otherwise. */
+/* Colors and fonts follow TSS (the app this screen is part of). Dark: by the device, unless TSS's ◐ button chose otherwise. */
 :root {
   --bg: #f6f4ef; --card: #ffffff; --panel: #fffdf8; --soft: #f3f1ec; --ink: #1f1d1a; --muted: #77716a; --line: #ddd6ca;
   --navy: #2f5d8a; --gold: #c9973f; --gold-soft: #fff1d6;

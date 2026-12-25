@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#fffdf8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SAP">
+<meta name="apple-mobile-web-app-title" content="TSS">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<title>SAP</title>
+<link rel="icon" href="icons/tss-192.png">
+<link rel="apple-touch-icon" href="icons/tss-180.png">
+<title>TSS</title>
 <style>
   :root {
     --bg: #f6f4ef; --panel: #fffdf8; --ink: #1f1d1a; --muted: #77716a; --line: #ddd6ca;
@@ -348,6 +348,8 @@
   details.tsim > summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 8px; }
   .sgrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
   .sgrid .gl { width: 100%; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; letter-spacing: .06em; margin-bottom: 10px; }
+  .brand img { border-radius: 10px; }
   .sch { min-width: 3.2em; padding: 4px 6px; font-size: 14px; text-align: center; }
   .sch.part { border-color: var(--ok); box-shadow: inset 0 -4px 0 var(--ok); }
   .sch.done { background: var(--ok); color: #fff; border-color: var(--ok); }
@@ -386,6 +388,7 @@
 <body>
 <script>document.body.dataset.view = (() => { try { return JSON.parse(localStorage.getItem("tbweb:view")) || "home"; } catch { return "home"; } })();</script>
 <div id="viewHome" class="view"><div class="home-top"><button class="refreshBtn" title="רענון: טעינת הגרסה החדשה של האפליקציה">⟳</button><button class="syncBtn" title="סנכרון עם השרת">☁</button><button class="themeBtn" title="מצב תצוגה: בהיר / כהה / לפי המכשיר">◐</button></div><div class="vscroll"><div class="home-wrap">
+  <div class="brand"><img src="icons/tss-192.png" alt="" width="44" height="44"><b>TSS</b></div>
   <h1>לימוד לבחינות הרבנות</h1>
   <p class="home-sub">חומר הבחינות לפי נושאים · שאלות מבחינות קודמות · לימוד ושיוך הטור והבית יוסף לשולחן ערוך · שינון בעל פה</p>
   <div class="home-cards">

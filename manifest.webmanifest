@@ -1,6 +1,6 @@
 {
-  "name": "SAP – Section Assignment Program",
-  "short_name": "SAP",
+  "name": "TSS – Torah Study Software",
+  "short_name": "TSS",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./",
@@ -9,8 +9,8 @@
   "background_color": "#f6f4ef",
   "theme_color": "#2f5d8a",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/tss-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/tss-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/tss-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

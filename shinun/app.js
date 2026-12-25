@@ -1,5 +1,5 @@
 /* שינון בעל פה – memorize Mishnah, Gemara and Shulchan Aruch.
- * Part of SAP: runs inside SAP's "שינון בעל פה" screen (an iframe), which also keeps it offline (SAP's service worker).
+ * Part of TSS: runs inside TSS's "שינון בעל פה" screen (an iframe), which also keeps it offline (TSS's service worker).
  * Texts come from the Sefaria API and are stored in IndexedDB for offline use.
  * Progress (XP, levels, stars, spaced repetition) is stored in IndexedDB too. */
 'use strict';
@@ -21,7 +21,7 @@ const SRS_DAYS = [0, 1, 2, 4, 8, 16, 32, 64, 128];
 const RANKS = ['מתחיל', 'תינוק של בית רבן', 'תלמיד', 'תלמיד שקדן', 'בן ישיבה', 'בקי', 'צורבא מרבנן', 'מתמיד', 'למדן', 'תלמיד חכם', 'חריף', 'סיני', 'עוקר הרים', 'גאון', 'מאור הגולה'];
 
 /* ---------------- helpers ---------------- */
-// SAP is the page around this one (same site). sap() is null when this page is opened on its own.
+// TSS is the page around this one (same site). sap() is null when this page is opened on its own.
 const sap = () => { try { return window.parent !== window && typeof window.parent.go === 'function' ? window.parent : null; } catch (e) { return null; } };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -107,7 +107,7 @@ function save() {
   S.mt = Date.now();
   saveTimer = setTimeout(() => DB.put('kv', 'state', S).then(() => { const p = sap(); if (p && p.sapSyncMark) p.sapSyncMark('shinun'); }).catch(console.error), 300);
 }
-/* SAP syncs the progress with the server; these let it read and replace the live copy */
+/* TSS syncs the progress with the server; these let it read and replace the live copy */
 window.sapShinun = {
   get: () => JSON.parse(JSON.stringify(S)),
   set: (s) => {
@@ -786,7 +786,7 @@ function renderPractice() {
   <div class="btn-row" style="justify-content:space-between;margin-bottom:12px">
     <div class="seg" id="modeSeg">${tabs.map(([m, l]) => `<button data-mode="${m}" class="${P.mode === m ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="btn-row">
-      ${corpus === 'sa' && sap() ? `<button class="btn small ghost" id="toStudy" title="הסימן הזה במסך הלימוד של SAP: הטור, הבית יוסף והמפרשים לכל סעיף">📖 טור, ב"י ומפרשים</button>` : ''}
+      ${corpus === 'sa' && sap() ? `<button class="btn small ghost" id="toStudy" title="הסימן הזה במסך הלימוד של TSS: הטור, הבית יוסף והמפרשים לכל סעיף">📖 טור, ב"י ומפרשים</button>` : ''}
       ${P.mode === 'learn' ? `<button class="btn small ${S.settings.cover ? '' : 'ghost'} coverToggle" aria-pressed="${!!S.settings.cover}" title="מלבן כהה שמכסה את הטקסט – גוררים אותו עם האצבע">⬛ ${S.settings.cover ? 'הסר כיסוי' : 'כיסוי'}</button>` : ''}
       ${nav.prev ? `<a class="btn small ghost" href="${nav.prev}">→ הקודם</a>` : ''}
       ${nav.next ? `<a class="btn small ghost" href="${nav.next}">${nav.nextLabel} ←</a>` : ''}
@@ -1264,8 +1264,8 @@ function route() {
 }
 $('#backBtn').onclick = () => history.back();
 $('#sapHome').onclick = () => { stopAudio(); const p = sap(); if (p) p.go('home'); else location.href = '../'; };
-if (!sap()) $('#sapHome').title = 'SAP';
-/* theme button: SAP keeps the choice (tbweb:theme); index.html applies it here */
+if (!sap()) $('#sapHome').title = 'TSS';
+/* theme button: TSS keeps the choice (tbweb:theme); index.html applies it here */
 function themeNow() { try { return JSON.parse(localStorage.getItem('tbweb:theme')) || 'auto'; } catch (e) { return 'auto'; } }
 const darkNow = () => { const t = themeNow(); return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); };
 // shows where one tap takes you: ☀ while dark, ☾ while light
@@ -1289,9 +1289,9 @@ window.addEventListener('hashchange', route);
   await loadState();
   await refreshDownloaded();
   renderTop();
-  // reopen where you were (the screen is reloaded when SAP restarts)
+  // reopen where you were (the screen is reloaded when TSS restarts)
   let last = null; try { last = localStorage.getItem('shinun:hash'); } catch (e) {}
   if (!location.hash && last && last !== '#/') history.replaceState(null, '', last);
   route();
-  // no service worker of its own: SAP's service worker keeps these files offline
+  // no service worker of its own: TSS's service worker keeps these files offline
 })();

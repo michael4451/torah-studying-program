@@ -3,10 +3,10 @@
    - The texts are kept in the "tb-data" cache. Their file names change whenever their content changes,
      so a stored copy is always correct. The page fills this cache (each siman opened, or "download all").
    VERSION is set by build-web.js. */
-const VERSION = "4707b88255ab";
+const VERSION = "e6cf06a6fb6f";
 const APP_CACHE = "tb-app-" + VERSION;
 const DATA_CACHE = "tb-data";
-const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./data/index.json", "./drafts.json",
+const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/tss-180.png", "./icons/tss-192.png", "./icons/tss-512.png", "./data/index.json", "./drafts.json",
   "./shinun/index.html", "./shinun/app.js", "./shinun/catalog.js", "./shinun/styles.css",
   "./library/index.html", "./library/app.js", "./library/catalog.js", "./library/styles.css",
   "./library/fonts/Mekorot-Vilna.ttf", "./library/fonts/Mekorot-Vilna-Bold.ttf", "./library/fonts/Noto-Rashi.ttf"];
@@ -55,7 +55,7 @@ self.addEventListener("fetch", e => {
   // the page and the list of texts: the newest version when online, the stored one otherwise
   e.respondWith((async () => {
     const c = await caches.open(APP_CACHE);
-    // a page is stored under its own name ("…/" is "…/index.html"), so SAP and the memorization page never replace each other
+    // a page is stored under its own name ("…/" is "…/index.html"), so TSS and the memorization page never replace each other
     const key = req.mode === "navigate" ? new URL(p.endsWith("/") ? p + "index.html" : p, location.origin).href : req;
     try {
       const r = await fetchWithin(req, 4000);

@@ -1,4 +1,4 @@
-/* SAP – the reading screen ("בית המדרש"): Bavli, Yerushalmi and Mishneh Torah with their commentaries.
+/* TSS – the reading screen ("בית המדרש"): Bavli, Yerushalmi and Mishneh Torah with their commentaries.
  * Texts come from Sefaria, a whole book at a time (small and quick), and are kept on the device (IndexedDB "library").
  * catalog.js (made by build-library-catalog.js): LIB.com = [[en, he]], LIB.books = [{c: b|y|r, s: section, t: title, h: hebrew,
  *   n: structure, p: Bavli chapters [[name, first amud]], m: [[commentary, title or 0, how it is tied to the text]]}]
@@ -12,7 +12,7 @@ const CORPUS = { b: ['תלמוד בבלי', 'דף אחר דף'], y: ['תלמוד
 const BOOKS = LIB.books, byT = new Map(BOOKS.map((b) => [b.t, b]));
 const slug = (t) => encodeURIComponent(t.replace(/ /g, '_'));
 
-/* ---------------- preferences (synced with SAP's settings) ---------------- */
+/* ---------------- preferences (synced with TSS's settings) ---------------- */
 const DEF = {
   com: { b: ['Rashi', 'Tosafot'], y: ['Penei Moshe', 'Korban HaEdah'], r: ["Hasagot HaRa'avad", 'Maggid Mishneh', 'Kessef Mishneh'] },
   off: [], layout: 'side', only: false, rows: true, nikud: true, font: 'ui', rashi: false, fs: 21, cfs: 17, split: 42, c: 'b', last: {},
