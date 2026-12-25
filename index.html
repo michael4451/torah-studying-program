@@ -566,7 +566,7 @@
   </table>
   <p>לחיצה על מקטע משויך שמופיע מתחת לחלק בשו"ע קופצת אליו. <span class="warnmark">↺</span> = שויך לחלק מוקדם יותר מהמקטע שלפניו (לבדיקה).</p>
   <h3>טיוטה מהספר</h3>
-  <p>בסימנים שיש להם טיוטה מוכנה מופיע למעלה הכפתור <b>📖 טיוטה מהספר</b>. הטור מחולק בה לפי מפתח הסימנים, והשיוך לפי אותיות הסעיפים שבספר ולפי התוכן. בבית יוסף מסומן <b>דין שנוסף בבית יוסף</b> כשהמפתח מונה את הדין שם ולא בטור. הצפייה בה לא משנה את השיוך שלך. <b>✔ אמץ את הטיוטה</b> הופך אותה לשיוך שלך, ואז אפשר לתקן. מקטעים עם ⚠ כדאי לבדוק (יש גם סינון "רק לבדיקה"). השיוך שהיה קודם נשמר, ומוחזר ב-☰ קבצים.</p>
+  <p>בסימנים שיש להם טיוטה מוכנה מופיע למעלה הכפתור <b>📖 טיוטה מהספר</b>. הטור מחולק בה לפי מפתח הסימנים, והבית יוסף מחולק לפי אותיות הסעיפים המודפסות בו. בבית יוסף מסומן <b>דין שנוסף בבית יוסף</b> כשהמפתח מונה את הדין שם ולא בטור. הצפייה בה לא משנה את השיוך שלך. <b>✔ אמץ את הטיוטה</b> הופך אותה לשיוך שלך, ואז אפשר לתקן. מקטעים עם ⚠ כדאי לבדוק (יש גם סינון "רק לבדיקה"). השיוך שהיה קודם נשמר, ומוחזר ב-☰ קבצים.</p>
   <h3>במכשיר מגע (אייפד)</h3>
   <p>נגיעה בטקסט בוחרת, בדיוק כמו לחיצה. לפיצול מקטע: הפעל <b>✂ מצב פיצול</b>, גע במקום החיתוך (יופיע ✂; נגיעה במקום אחר מזיזה אותו), ולחץ <b>✔ חתוך כאן</b> למעלה. אפשר להמשיך לחתוך; נגיעה נוספת ב-✂ מצב פיצול מכבה את המצב. מיזוג – בכפתורי "מזג".</p>
   <h3>שמירה וגיבוי</h3>
@@ -786,8 +786,8 @@ const pLabel = id => piece(id)?.label ?? id;
 function emptyState() {
   const st = { SA: { cuts: {} } };
   for (const k of ["TR", "BY"]) if (docs[k]) st[k] = { cuts: defaultCuts(docs[k].body), assign: {} };
-  const d = draftOf();   // the Tur starts divided by the simanim key, where we have it
-  if (d?.TR && st.TR) st.TR.cuts = d.TR.segs.map(x => x.s).filter(s => s > 0);
+  const d = draftOf();   // where the book was read, the division starts by the key (Tur) and the printed marks (Beit Yosef)
+  if (d) for (const k of Object.keys(d)) if (st[k]) st[k].cuts = d[k].segs.map(x => x.s).filter(s => s > 0);
   return st;
 }
 function mappingFromState() {
@@ -982,8 +982,8 @@ function draftSeg(g) {
   const d = draftOf()?.[activeDoc]; if (!d) return null;
   if (draftSegMemo?.d !== d) draftSegMemo = { d, m: new Map(d.segs.map((x, i) => [x.s, { ...x, e: d.segs[i + 1]?.s ?? d.length }])) };
   const x = draftSegMemo.m.get(g.s);
-  // the names in the Tur show in the regular view too, on segments that are still the key's own
-  return x && (draftShown() || (activeDoc === "TR" && x.e === g.e)) ? x : null;
+  // the names show in the regular view too, on segments that are still the key's own
+  return x && (draftShown() || x.e === g.e) ? x : null;
 }
 const needsCheck = g => { const x = draftShown() && draftSeg(g); return !!x?.c && !draftMarks()[curKey]?.ok?.includes(activeDoc + ":" + g.s); };
 function updateDraftUI() {
@@ -991,7 +991,8 @@ function updateDraftUI() {
   $("#btnDraft").hidden = !d || !!draftOwn;
   $("#draftRow").hidden = !draftOwn;
   $("#btnDraftOld").hidden = !curKey || !LS.get("draftOld:" + curKey);
-  if (draftOwn && d) $("#draftInfo").textContent = `📖 זו טיוטה מהספר. השיוך שלך לא השתנה. לבדיקה: ${Object.values(d).reduce((n, x) => n + x.segs.filter(s => s.c).length, 0)} מקטעים`;
+  const chk = d ? Object.values(d).reduce((n, x) => n + x.segs.filter(s => s.c).length, 0) : 0;
+  if (draftOwn && d) $("#draftInfo").textContent = `📖 זו טיוטה מהספר. השיוך שלך לא השתנה.${chk ? ` לבדיקה: ${chk === 1 ? "מקטע אחד" : chk + " מקטעים"}` : ""}`;
 }
 function showState(st) {
   state = st; sel = 0; caret = null; target = null; filterVal = "all"; tabPos = {}; autoSel = false;
