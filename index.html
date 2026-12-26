@@ -131,6 +131,7 @@
     --h: 0; background: var(--card); border: 1px solid var(--line); border-inline-start: 6px solid hsl(var(--h) 55% 55%);
     border-radius: 8px; margin: 0 0 10px; padding: 6px 12px 10px;
   }
+  .seg.noseif { border-inline-start-color: var(--muted); }
   .seg.unassigned { border-inline-start: 6px solid var(--line-strong); background: var(--card-un); }
   .seg.sel { outline: 3px solid var(--accent); outline-offset: 1px; }
   .seg.linked { background: var(--linked-bg); }
@@ -695,15 +696,16 @@ function refreshSetSelect(part) {
   return list.map(x => x.key);
 }
 /* How far each saved siman is: "d" = every section is assigned, "p" = some are, "n" = none (only cuts, or an undone change).
-   A section that fits no seif (by the draft) counts once its ⚠ was marked as checked. Kept in LS so the list shows at once. */
+   A section marked "בלי סעיף" (an introduction and the like) is not missing anything. Kept in LS so the list shows at once. */
+// sections that by the printed book belong to no seif: "בלי סעיף" unless the user decided otherwise
+const bookNone = (key, k, start) => !!DRAFTS[key]?.[k]?.segs.some(x => x.s === start && !x.n.length);
 let mapStat = LS.get("mapStat") || {};
 function statOf(key, rec) {
   let all = 0, linked = 0, ok = 0;
-  const marks = LS.get("drafts")?.[key]?.ok || [];
   for (const [k, d] of Object.entries(rec?.docs || {})) for (const s of d.segments || []) {
     all++;
     if ((s.targets || s.seifim || []).length) { linked++; ok++; }
-    else if (marks.includes(k + ":" + s.start) && DRAFTS[key]?.[k]?.segs.some(x => x.s === s.start && !x.n.length)) ok++;
+    else if (s.none ?? bookNone(key, k, s.start)) ok++;
   }
   return !linked ? "n" : ok === all ? "d" : "p";
 }
@@ -714,7 +716,7 @@ function markSaved(key, rec) {
   if (!sets[key]) return;
   for (const o of document.querySelectorAll(`#setSelect option[value="${key}"], #stSet option[value="${key}"]`)) o.textContent = setOptionText(sets[key]);
 }
-async function fillMapStat(redo = []) {   // simanim saved before this was kept, or whose check marks came from another device
+async function fillMapStat(redo = []) {   // simanim saved before this was kept, or that have to be counted again
   for (const key of savedKeys) if (!mapStat[key] || redo.includes(key)) try { markSaved(key, await mapGet(key)); } catch (e) { console.error(e); }
 }
 const statKeys = v => Object.keys(mapStat).filter(k => mapStat[k] === v && savedKeys.has(k));
@@ -810,7 +812,7 @@ const pLabel = id => piece(id)?.label ?? id;
 /* ============================== persistence ============================== */
 function emptyState() {
   const st = { SA: { cuts: {} } };
-  for (const k of ["TR", "BY"]) if (docs[k]) st[k] = { cuts: defaultCuts(docs[k].body), assign: {} };
+  for (const k of ["TR", "BY"]) if (docs[k]) st[k] = { cuts: defaultCuts(docs[k].body), assign: {}, none: {} };   // none: { start: true|false } = marked by the user as "בלי סעיף"
   const d = draftOf();   // where the book was read, the division starts by the key (Tur) and the printed marks (Beit Yosef)
   if (d) for (const k of Object.keys(d)) if (st[k]) st[k].cuts = d[k].segs.map(x => x.s).filter(s => s > 0);
   return st;
@@ -826,7 +828,7 @@ function mappingFromState() {
     const d = docs[k];
     out.docs[k] = {
       file: d.name, hash: d.hash, length: d.body.length,
-      segments: getSegsFor(k).map(g => ({ start: g.s, end: g.e, targets: g.targets.map(id => { const p = piece(id); return { id, n: p.n, seif: p.n ? seifByN.get(p.n).label : "כללי", part: p.part }; }), text: g.text }))
+      segments: getSegsFor(k).map(g => ({ start: g.s, end: g.e, targets: g.targets.map(id => { const p = piece(id); return { id, n: p.n, seif: p.n ? seifByN.get(p.n).label : "כללי", part: p.part }; }), ...(!g.targets.length && state[k].none?.[g.s] != null ? { none: state[k].none[g.s] } : {}), text: g.text }))
     };
   }
   return out;
@@ -841,16 +843,16 @@ function stateFromMapping(j) {
   for (const k of ["TR", "BY"]) {
     const md = j?.docs?.[k]; if (!md || !st[k]) continue;
     if (md.hash !== docs[k].hash || md.length !== docs[k].body.length) { problems.push(DOC_NAMES[k] + " (השיוך שלו לא נטען)"); continue; }
-    const cuts = [], assign = {};
+    const cuts = [], assign = {}, none = {};
     for (const s of md.segments) {
       if (s.start > 0) cuts.push(s.start);
       let ids = [];
       if (s.targets) ids = s.targets.map(t => saOk && P.byId.has(t.id) ? t.id : `${t.n}.0`);
       else if (s.seifim) ids = s.seifim.map(x => `${typeof x === "number" ? x : x.n}.0`);  // version 1
       ids = [...new Set(ids.filter(id => P.byId.has(id)))];
-      if (ids.length) assign[s.start] = ids;
+      if (ids.length) assign[s.start] = ids; else if (s.none != null) none[s.start] = s.none;
     }
-    st[k] = { cuts: cuts.sort((a, b) => a - b), assign };
+    st[k] = { cuts: cuts.sort((a, b) => a - b), assign, none };
   }
   pieceCache = null;
   return { st, problems };
@@ -954,8 +956,8 @@ function buildExportText(k) {
     const items = segs.filter(g => g.targets.includes(p.id));
     if (items.length) parts.push(p.header + "\n" + items.map(g => g.text).join("\n\n"));
   }
-  const un = segs.filter(g => !g.targets.length);
-  if (un.length) parts.push("לא משויך\n" + un.map(g => g.text).join("\n\n"));
+  for (const [name, un] of [["בלי סעיף", segs.filter(g => g.none)], ["לא משויך", segs.filter(g => !g.targets.length && !g.none)]])
+    if (un.length) parts.push(name + "\n" + un.map(g => g.text).join("\n\n"));
   return crlf(parts.join("\n\n"));
 }
 function buildCombined() {
@@ -973,7 +975,7 @@ function buildCombined() {
 async function exportAll() {
   if (!state) return;
   const unassigned = [];
-  for (const k of ["TR", "BY"]) if (state[k]) { const u = getSegsFor(k).filter(g => !g.targets.length).length; if (u) unassigned.push(`${DOC_NAMES[k]}: ${u}`); }
+  for (const k of ["TR", "BY"]) if (state[k]) { const u = getSegsFor(k).filter(g => !g.targets.length && !g.none).length; if (u) unassigned.push(`${DOC_NAMES[k]}: ${u}`); }
   if (unassigned.length && !confirm(`יש מקטעים שעדיין לא שויכו (${unassigned.join(", ")}).\nהם יופיעו בקובץ תחת "לא משויך". להמשיך בייצוא?`)) return;
   const files = [[`${curKey}_combined.txt`, "\uFEFF" + buildCombined()]];
   for (const k of ["TR", "BY"]) if (state[k]) files.push([`${curKey}_${k}_seifim.txt`, "\uFEFF" + buildExportText(k)]);
@@ -1117,7 +1119,7 @@ function getSegs(k = activeDoc) {
   const body = docs[k].body, st = state[k], b = [0, ...st.cuts, body.length], segs = [];
   for (let i = 0; i < b.length - 1; i++) {
     const s = b[i], e = b[i + 1], raw = body.slice(s, e), lead = raw.length - raw.trimStart().length;
-    segs.push({ i, s, e, lead, text: raw.trim(), targets: st.assign[s] || [] });
+    segs.push({ i, s, e, lead, text: raw.trim(), targets: st.assign[s] || [], none: !st.assign[s]?.length && (st.none?.[s] ?? bookNone(curKey, k, s)) });
   }
   if (k === activeDoc) segCache = { k, st, segs };
   return segs;
@@ -1145,6 +1147,7 @@ function doSplit(p) { // inside mutate
   const st = state[activeDoc];
   st.cuts.push(p); st.cuts.sort((a, b) => a - b);
   if (st.assign[g.s]) st.assign[p] = [...st.assign[g.s]];
+  else if (g.none) (st.none ||= {})[p] = true;
   segCache = null;
   return true;
 }
@@ -1209,7 +1212,7 @@ let filterVal = "all";
 function visibleIdx() {
   const segs = getSegs();
   if (filterVal === "all") return segs.map(g => g.i);
-  if (filterVal === "un") return segs.filter(g => !g.targets.length).map(g => g.i);
+  if (filterVal === "un") return segs.filter(g => !g.targets.length && !g.none).map(g => g.i);
   if (filterVal === "check") return segs.filter(needsCheck).map(g => g.i);
   if (filterVal === "target") return segs.filter(g => target && g.targets.includes(target)).map(g => g.i);
   const n = +filterVal; return segs.filter(g => g.targets.some(id => nOf(id) === n)).map(g => g.i);
@@ -1218,6 +1221,11 @@ function setTargets(i, ids) {
   const g = getSegs()[i]; if (!g) return;
   mutate(() => { ids = sortIds(ids); if (ids.length) state[activeDoc].assign[g.s] = ids; else delete state[activeDoc].assign[g.s]; });
   return ids;
+}
+// "בלי סעיף": the section is an introduction or the like, so having no seif is right
+function toggleNone(i) {
+  const g = getSegs()[i]; if (!g || g.targets.length) return;
+  if (mutate(() => { (state[activeDoc].none ||= {})[g.s] = !g.none; })) status(g.none ? "הסימון הוסר, המקטע מחכה לשיוך" : "סומן: בלי סעיף. המקטע לא נחשב כחסר");
 }
 function assign(ids, { toggle = false, advance = true } = {}) {
   const g = getSegs()[sel]; if (!g) return;
@@ -1362,7 +1370,7 @@ function mergePrev(i = sel) {
     st.cuts = st.cuts.filter(c => c !== g.s);
     const merged = [...(st.assign[p.s] || []), ...(st.assign[g.s] || [])];
     if (merged.length) st.assign[p.s] = sortIds(merged);
-    delete st.assign[g.s];
+    delete st.assign[g.s]; delete st.none?.[g.s];
   });
   sel = i - 1; caret = null; renderAll(); scrollSel(); status("מוזג עם המקטע הקודם");
 }
@@ -1391,13 +1399,13 @@ function moveSel(d) {
 function jumpUnassigned(d) {
   const segs = getSegs(), vis = visibleIdx();
   const list = d > 0 ? vis.filter(i => i > sel) : vis.filter(i => i < sel).reverse();
-  const t = list.find(i => !segs[i].targets.length);
+  const t = list.find(i => !segs[i].targets.length && !segs[i].none);
   if (t == null) return status(d > 0 ? "אין מקטעים לא-משויכים בהמשך" : "אין מקטעים לא-משויכים לפני כן");
   selectSeg(t);
 }
 function acceptAll() {
   const segs = getSegs(); let n = 0;
-  mutate(() => { for (const g of segs) if (!g.targets.length) { const s = suggestFor(g); if (s) { state[activeDoc].assign[g.s] = [s.id]; n++; } } return n > 0; });
+  mutate(() => { for (const g of segs) if (!g.targets.length && !g.none) { const s = suggestFor(g); if (s) { state[activeDoc].assign[g.s] = [s.id]; n++; } } return n > 0; });
   status(n ? `שויכו ${n} מקטעים לפי ההצעות (Ctrl+Z לביטול)` : "אין הצעות למקטעים שלא שויכו");
 }
 // where the user was in each tab: { key, TR|BY: { s: segment start, top: scroll } }
@@ -1437,17 +1445,17 @@ function cardHtml(g, segs) {
     if (k > 0 && k < g.text.length) body = esc(g.text.slice(0, k)) + '<span class="caret"></span>' + esc(g.text.slice(k));
   }
   let head = `<span class="idx">${g.i + 1}</span>`;
-  head += g.targets.length ? g.targets.map(chipHtml).join(" ") : `<span class="chip none">לא משויך</span>`;
-  if (!g.targets.length) { const s = suggestFor(g); if (s) head += ` <span class="sugg" data-id="${esc(s.id)}" title="לחיצה בוחרת את החלק המוצע בשו&quot;ע (בלי לשייך)">הצעה: ${esc(pLabel(s.id))}</span>`; }
+  head += g.targets.length ? g.targets.map(chipHtml).join(" ") : `<span class="chip none">${g.none ? "✓ בלי סעיף" : "לא משויך"}</span>`;
+  if (!g.targets.length && !g.none) { const s = suggestFor(g); if (s) head += ` <span class="sugg" data-id="${esc(s.id)}" title="לחיצה בוחרת את החלק המוצע בשו&quot;ע (בלי לשייך)">הצעה: ${esc(pLabel(s.id))}</span>`; }
   const P = getPieces();
   const ord = ids => ids.filter(id => nOf(id) > 0).map(id => P.byId.get(id)?.order ?? 0);
   const mine = ord(g.targets);
   if (mine.length) for (let j = g.i - 1; j >= 0; j--) { const ps = ord(segs[j].targets); if (ps.length) { if (Math.max(...mine) < Math.min(...ps)) head += ` <span class="warnmark" title="שויך לחלק מוקדם יותר מהמקטע שלפניו – לבדוק">↺</span>`; break; } }
-  head += `<span class="tools"><button data-act="mergePrev" title="Backspace">מזג ↑</button><button data-act="mergeNext">מזג ↓</button><button data-act="clear" title="Delete">נקה שיוך</button></span>`;
+  head += `<span class="tools"><button data-act="mergePrev" title="Backspace">מזג ↑</button><button data-act="mergeNext">מזג ↓</button>${g.targets.length ? `<button data-act="clear" title="Delete">נקה שיוך</button>` : `<button data-act="none" title="הקדמה או דברים כלליים שאינם שייכים לסעיף: לא ייחשב כחסר">${g.none ? "בטל ״בלי סעיף״" : "סמן: בלי סעיף"}</button>`}</span>`;
   const dr = draftSeg(g);
   const din = (dr?.t ? `<div class="din${activeDoc === "BY" ? " extra" : ""}">${activeDoc === "BY" ? "<b>דין שנוסף בבית יוסף:</b> " : ""}${esc(dr.t)}</div>` : "") + (needsCheck(g) ? `<button class="chk" title="לחיצה מסמנת שבדקת את המקטע הזה">⚠ לבדיקה: ${esc(dr.c)} · סמן שנבדק</button>` : "");
   const h = g.targets.length ? hue(nOf(g.targets[0])) : 0;
-  const cls = `seg${isSel ? " sel" : ""}${g.targets.length ? "" : " unassigned"}${target && g.targets.includes(target) ? " linked" : ""}`;
+  const cls = `seg${g.none ? " noseif" : ""}${isSel ? " sel" : ""}${g.targets.length || g.none ? "" : " unassigned"}${target && g.targets.includes(target) ? " linked" : ""}`;
   return `<div class="${cls}" data-i="${g.i}" style="--h:${h}"><div class="seg-head">${head}</div>${din}<div class="seg-body">${body}</div></div>`;
 }
 function renderSegs() {
@@ -1522,7 +1530,7 @@ function updateSA() {
 }
 function renderProgress() {
   if (!state) return;
-  $("#progress").textContent = ["TR", "BY"].filter(k => state[k]).map(k => { const s = getSegsFor(k); return `${DOC_NAMES[k]}: ${s.filter(g => g.targets.length).length}/${s.length} שויכו`; }).join("   ·   ");
+  $("#progress").textContent = ["TR", "BY"].filter(k => state[k]).map(k => { const s = getSegsFor(k); const no = s.filter(g => g.none).length; return `${DOC_NAMES[k]}: ${s.filter(g => g.targets.length).length}/${s.length - no} שויכו${no ? ` (+${no} בלי סעיף)` : ""}`; }).join("   ·   ");
 }
 function buildFilter() {
   const f = $("#filterSelect");
@@ -1590,6 +1598,7 @@ $("#segList").addEventListener("click", e => {
     if (act === "mergePrev") mergePrev(i);
     else if (act === "mergeNext") { if (i + 1 < getSegs().length) mergePrev(i + 1); }
     else if (act === "clear") assign([], { advance: false });
+    else if (act === "none") toggleNone(i);
     return;
   }
   if (e.target.closest(".chk")) { const g = getSegs()[i]; setDraftMark(m => { (m.ok ||= []).push(activeDoc + ":" + g.s); }); if (!draftOwn && savedKeys.has(curKey)) markSaved(curKey, mappingFromState()); renderAll(); return; }
@@ -2205,7 +2214,7 @@ async function studyOpen(key) {
     if (md.hash !== hash(body)) { problems.push(DOC_NAMES[k]); continue; }
     md.segments.forEach((g, i) => {
       const t = g.targets || (g.seifim || []).map(x => ({ n: typeof x === "number" ? x : x.n }));
-      if (!t.length) { if (g.text.trim()) unlinked[k].push({ i, text: g.text }); return; }
+      if (!t.length) { if (g.text.trim()) unlinked[k].push({ i, text: g.text, none: g.none ?? bookNone(key, k, g.start) }); return; }
       const ids = [...new Set(t.map(x => saOk && x.id ? x.id : x.n + ".0"))];
       for (const id of ids) { anyLink = true; ((linked[id] ||= {})[k] ||= []).push({ i, text: g.text, also: ids.filter(o => o !== id) }); }
     });
@@ -2232,7 +2241,7 @@ async function studyOpen(key) {
   for (const k of ["TR", "BY"]) {
     if (texts[k] == null) continue;
     const rest = anyLink && !problems.includes(DOC_NAMES[k]) ? unlinked[k] : [{ text: stripHeader(texts[k]) }];
-    if (rest.length) html += `<details class="st-rest st-blk st-${k}"><summary>${DOC_NAMES[k]}${anyLink && !problems.includes(DOC_NAMES[k]) ? ` – קטעים שלא שויכו (${rest.length})` : " – כל הטקסט"}</summary>${rest.map(g => `<div class="st-t">${esc(g.text)}</div>`).join("")}</details>`;
+    if (rest.length) html += `<details class="st-rest st-blk st-${k}"><summary>${DOC_NAMES[k]}${anyLink && !problems.includes(DOC_NAMES[k]) ? ` – ${rest.every(g => g.none) ? "הקדמה ודברים בלי סעיף" : "קטעים שלא שויכו"} (${rest.length})` : " – כל הטקסט"}</summary>${rest.map(g => `<div class="st-t">${esc(g.text)}</div>`).join("")}</details>`;
   }
   $("#stList").innerHTML = html;
   $("#stNav").innerHTML = (gen ? `<button data-st="0">כללי</button>` : "") + sa.order.map(s => `<button data-st="${s.n}">${esc(s.label)}</button>`).join("");
@@ -2461,6 +2470,14 @@ function mergeShinun(a, b) {
   return out;
 }
 
+function mergeSettings(older, newer) {
+  const out = {}; for (const s of SYNC_SETTINGS) { const x = newer?.[s] ?? older?.[s]; if (x != null) out[s] = x; }
+  const a = older?.drafts, b = newer?.drafts;
+  if (a && b) { out.drafts = { ...a, ...b }; for (const k in a) if (b[k]) out.drafts[k] = { ...a[k], ...b[k], ok: [...new Set([...(a[k].ok || []), ...(b[k].ok || [])])].sort() }; }
+  return out;
+}
+const canon = x => JSON.stringify(x, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => p < q ? -1 : 1)) : v);
+
 /* --- reading what to send, and taking in what came --- */
 async function syncLocal(k) {
   if (k.startsWith("map:")) { const r = await mapGet(k.slice(4)); return r ? { t: Date.parse(r.savedAt) || 1, v: r } : null; }
@@ -2489,20 +2506,20 @@ async function syncApply(d) {
     return same(merged, cur) ? 0 : 1;
   }
   if (d.k === "settings") {
-    const lt = LS.get("settingsT") || 0;
-    if (d.t > lt) {
+    // the newer copy wins setting by setting: one that is missing there is kept, and the marks of the drafts are joined
+    const lt = LS.get("settingsT") || 0, mine = (await syncLocal("settings")).v, m = mergeSettings(d.t > lt ? mine : d.v, d.t > lt ? d.v : mine);
+    const push = canon(m) !== canon(d.v);
+    if (canon(m) !== canon(mine)) {
       syncApplying = true;
       try {
-        for (const [s, x] of Object.entries(d.v || {})) if (SYNC_SETTINGS.includes(s)) LS.set(s, x);
-        LS.set("settingsT", d.t);
+        for (const [s, x] of Object.entries(m)) LS.set(s, x);
       } finally { syncApplying = false; }
-      if (d.v.drafts) await fillMapStat(Object.keys(d.v.drafts));
-      if (d.v.theme && d.v.theme !== theme) { theme = d.v.theme; applyTheme(theme); }
-      if (d.v.textScale && d.v.textScale !== textScale) { syncApplying = true; try { applyTextScale(d.v.textScale); } finally { syncApplying = false; } }
-      return 1;
+      if (m.theme && m.theme !== theme) { theme = m.theme; applyTheme(theme); }
+      if (m.textScale && m.textScale !== textScale) { syncApplying = true; try { applyTextScale(m.textScale); } finally { syncApplying = false; } }
     }
-    if (lt > d.t) syncMark("settings");
-    return 0;
+    LS.set("settingsT", push ? Date.now() : d.t);
+    if (push) syncMark("settings");
+    return canon(m) !== canon(mine) ? 1 : 0;
   }
   return 0;
 }
@@ -2641,11 +2658,14 @@ syncUI();
     go("map"); return;
   }
   try { savedKeys = new Set(await mapKeys()); } catch (e) { console.error(e); }
-  await fillMapStat();
+  await fillMapStat(Object.keys(DRAFTS).filter(k => Object.values(DRAFTS[k]).some(d => d.segs.some(x => !x.n.length))));
   const last = LS.get("lastSet");
   const first = sets[last] ? last : sets["P-1_S-1"] ? "P-1_S-1" : Object.keys(sets)[0];
   await selectSet(first);
   go(document.body.dataset.view || "home");
+  if (!LS.get("settingsJoined")) {   // once: until 26.12.2026 a newly connected device replaced the settings on the server
+    LS.set("settingsJoined", 1); if (syncKey()) { LS.set("settingsT", Date.now()); syncMark("settings"); }
+  }
   syncNow();
   // keep the questions file on the device for use with no internet – stored as is, not read (it is large)
   (async () => { if (!INDEX?.exams || !("caches" in window)) return; const u = "data/" + INDEX.exams, c = await caches.open(DATA_CACHE); if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); } })().catch(() => {});
